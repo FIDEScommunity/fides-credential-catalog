@@ -1,30 +1,30 @@
 {
-  "generatedAt": "2026-11-29T15:20:35.571Z",
+  "generatedAt": "2026-11-30T18:50:32.857Z",
   "byCredentialId": {
     "cred:iso:mdl": {
-      "total": 13,
+      "total": 15,
       "production": 0,
-      "test": 13
+      "test": 15
     },
     "cred:eu:hiid": {
-      "total": 5,
+      "total": 6,
       "production": 0,
-      "test": 5
+      "test": 6
     },
     "cred:iso:photoid": {
-      "total": 7,
+      "total": 8,
       "production": 0,
-      "test": 7
+      "test": 8
     },
     "cred:eu:pid": {
-      "total": 16,
+      "total": 18,
       "production": 0,
-      "test": 16
+      "test": 18
     },
     "cred:eu:age-verification": {
-      "total": 13,
+      "total": 15,
       "production": 0,
-      "test": 13
+      "test": 15
     },
     "cred:iso:mvrc": {
       "total": 2,
@@ -32,29 +32,29 @@
       "test": 2
     },
     "cred:eu:msisdn": {
-      "total": 3,
-      "production": 0,
-      "test": 3
-    },
-    "cred:eu:iban": {
-      "total": 5,
-      "production": 0,
-      "test": 5
-    },
-    "cred:eu:ehic": {
-      "total": 5,
-      "production": 0,
-      "test": 5
-    },
-    "cred:eu:cor": {
       "total": 4,
       "production": 0,
       "test": 4
     },
-    "cred:eu:loyalty": {
-      "total": 3,
+    "cred:eu:iban": {
+      "total": 6,
       "production": 0,
-      "test": 3
+      "test": 6
+    },
+    "cred:eu:ehic": {
+      "total": 6,
+      "production": 0,
+      "test": 6
+    },
+    "cred:eu:cor": {
+      "total": 5,
+      "production": 0,
+      "test": 5
+    },
+    "cred:eu:loyalty": {
+      "total": 4,
+      "production": 0,
+      "test": 4
     },
     "cred:gleif:legal-entity-vlei": {
       "total": 8,
@@ -72,44 +72,44 @@
       "test": 0
     },
     "cred:eu:diploma": {
-      "total": 3,
+      "total": 4,
       "production": 0,
-      "test": 3
+      "test": 4
     },
     "cred:eu:employee": {
-      "total": 3,
+      "total": 4,
       "production": 0,
-      "test": 3
+      "test": 4
     },
     "cred:eu:pda1": {
-      "total": 2,
+      "total": 3,
       "production": 0,
-      "test": 2
+      "test": 3
     },
     "cred:eu:por": {
-      "total": 3,
+      "total": 4,
       "production": 0,
-      "test": 3
+      "test": 4
     },
     "cred:eu:seafarer": {
-      "total": 2,
-      "production": 0,
-      "test": 2
-    },
-    "cred:eu:tax": {
       "total": 3,
       "production": 0,
       "test": 3
     },
-    "cred:eu:tax-residency": {
-      "total": 2,
+    "cred:eu:tax": {
+      "total": 4,
       "production": 0,
-      "test": 2
+      "test": 4
+    },
+    "cred:eu:tax-residency": {
+      "total": 3,
+      "production": 0,
+      "test": 3
     },
     "cred:iso:reservation": {
-      "total": 2,
+      "total": 3,
       "production": 0,
-      "test": 2
+      "test": 3
     },
     "cred:fides:organization-profile": {
       "total": 1,
@@ -157,9 +157,9 @@
       "test": 0
     },
     "cred:webuild:eucc": {
-      "total": 1,
+      "total": 2,
       "production": 0,
-      "test": 1
+      "test": 2
     },
     "cred:iata:boarding-pass": {
       "total": 4,
@@ -175,6 +175,16 @@
       "total": 1,
       "production": 1,
       "test": 0
+    },
+    "cred:webuild:ebw-oid": {
+      "total": 2,
+      "production": 0,
+      "test": 2
+    },
+    "cred:webuild:authorised-signatories": {
+      "total": 1,
+      "production": 0,
+      "test": 1
     },
     "cred:uncefact:dpp": {
       "total": 1,
@@ -197,11 +207,6 @@
       "test": 1
     },
     "cred:uncefact:dcc": {
-      "total": 1,
-      "production": 0,
-      "test": 1
-    },
-    "cred:webuild:ebw-oid": {
       "total": 1,
       "production": 0,
       "test": 1
