@@ -66,6 +66,46 @@ export function emptyState(catalogType = 'credential'): WpSubmissionState {
   };
 }
 
+const HTTP_URL = /^https?:\/\/\S+$/i;
+
+function containsNonAscii(value: string): boolean {
+  for (const char of value) {
+    if ((char.codePointAt(0) ?? 0) > 0x7f) return true;
+  }
+  return false;
+}
+
+/**
+ * JSON Schema `format: uri` is ASCII (RFC 3986). WordPress keeps Unicode in
+ * uploaded filenames, which fails catalog validation and stops the sync.
+ * Percent-encode those characters only. ASCII URLs stay byte-for-byte.
+ */
+export function encodeNonAsciiHttpUrl(value: string): string {
+  if (!HTTP_URL.test(value) || !containsNonAscii(value)) return value;
+  try {
+    return new URL(value).href;
+  } catch {
+    return value;
+  }
+}
+
+function encodeHttpUrls(value: unknown): void {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      const item = value[i];
+      if (typeof item === 'string') value[i] = encodeNonAsciiHttpUrl(item);
+      else encodeHttpUrls(item);
+    }
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+  const record = value as Record<string, unknown>;
+  for (const [key, item] of Object.entries(record)) {
+    if (typeof item === 'string') record[key] = encodeNonAsciiHttpUrl(item);
+    else encodeHttpUrls(item);
+  }
+}
+
 export function credentialFromEntry(entry: WpExportEntry): CredentialRecord | null {
   const credentials = entry.document.credentials;
   if (!Array.isArray(credentials) || !credentials[0] || typeof credentials[0] !== 'object') {
@@ -73,7 +113,10 @@ export function credentialFromEntry(entry: WpExportEntry): CredentialRecord | nu
   }
   const credential = credentials[0] as CredentialRecord;
   const id = String(credential.id || entry.itemId || '').trim();
-  return id ? { ...credential, id } : null;
+  if (!id) return null;
+  const record = { ...credential, id };
+  encodeHttpUrls(record);
+  return record;
 }
 
 export function mergeCredentialIntoCatalog(
