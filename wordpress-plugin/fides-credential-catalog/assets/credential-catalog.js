@@ -669,7 +669,7 @@
   /* Collapsible groups: false = collapsed by default. Sidebar order: Authority, Subject type, Sector, Ecosystem, Theme, VC Format, Schema type */
   const filterGroupState = {
     authority: true,
-    subjectType: true,
+    subjectType: false,
     sector: false,
     ecosystem: false,
     theme: false,

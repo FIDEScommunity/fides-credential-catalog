@@ -12,6 +12,7 @@ Interactive credential catalog with search, filters, and optional SSR/SEO via fi
 
 = 1.6.10 =
 * Overview cards and list rows label the native identifier as VCT or docType. The VC format pill stays on the list row.
+* The Subject type filter group starts collapsed.
 
 = 1.6.9 =
 * Sync shared catalog UI so full listing fields stay visible when open listing fields is on. Community and Official badges are unchanged (tiles ≥ 1.13.33).
