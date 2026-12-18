@@ -1688,6 +1688,28 @@
   }
 
   /**
+   * Short label for the native type id on overview cards and list rows.
+   * VCT (SD-JWT) and docType (mdoc) are named; other identifier kinds stay "ID".
+   */
+  function nativeIdentifierKindLabel(credential) {
+    const type = trimStr(credential && credential.nativeIdentifierType);
+    if (type === "vct") return "VCT";
+    if (type === "docType") return "docType";
+    return "ID";
+  }
+
+  function renderNativeIdentifierHtml(credential, variant) {
+    const value = trimStr(credential && credential.nativeIdentifier);
+    if (!value) return "";
+    const label = nativeIdentifierKindLabel(credential);
+    const title = label === "ID" ? value : `${label}: ${value}`;
+    if (variant === "list") {
+      return `<span class="fides-row-name-id" title="${escapeHtml(title)}"><span class="fides-row-name-id-label">${escapeHtml(label)}</span><span class="fides-row-name-id-value">${escapeHtml(value)}</span></span>`;
+    }
+    return `<p class="fides-credential-card-identifier" title="${escapeHtml(title)}"><span class="fides-credential-card-identifier-label">${escapeHtml(label)}</span><span class="fides-credential-card-identifier-value">${escapeHtml(value)}</span></p>`;
+  }
+
+  /**
    * Renders the sticky column-header row for list view.
    * Column order must stay in sync with the grid-template-columns in:
    *   .fides-credential-grid[data-view="list"] .fides-credential-card  (CSS)
@@ -1730,9 +1752,7 @@
           <span class="fides-row-name-title">
             <span class="fides-row-name-text" title="${escapeHtml(credential.displayName)}">${escapeHtml(credential.displayName)}</span>${renderTs11BadgeHtml(credential, "fides-tag-ts11--row")}
           </span>
-          ${credential.nativeIdentifier
-            ? `<span class="fides-row-name-id" title="${escapeHtml(credential.nativeIdentifier)}">${escapeHtml(credential.nativeIdentifier)}</span>`
-            : ''}
+          ${renderNativeIdentifierHtml(credential, "list")}
         </div>
         <div class="fides-row-likes">${renderCredentialListLikeSummary(credential.id)}</div>
         <div class="fides-row-authority" title="${escapeHtml(credential.authority?.name || '')}">${escapeHtml(credential.authority?.name || '—')}</div>
@@ -1819,7 +1839,7 @@
         <div class="fides-credential-body">
           <div class="fides-credential-date-id">
             <p class="fides-credential-rating-summary">${renderCredentialRatingSummary(credential.id)}</p>
-            ${credential.nativeIdentifier ? `<p class="fides-credential-card-identifier" title="${escapeHtml(credential.nativeIdentifier)}"><span class="fides-credential-card-identifier-label">ID</span><span class="fides-credential-card-identifier-value">${escapeHtml(credential.nativeIdentifier)}</span></p>` : ""}
+            ${renderNativeIdentifierHtml(credential, "card")}
           </div>
           <div class="fides-credential-counts">
             <div class="fides-credential-count-item">

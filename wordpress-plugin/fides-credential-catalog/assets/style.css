@@ -3719,13 +3719,31 @@ a.fides-eco-tag-purple:hover {
 }
 
 .fides-row-name-id {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.6875rem;
   line-height: 1.2;
+}
+
+.fides-row-name-id-label {
+  flex-shrink: 0;
+  font-family: inherit;
+  font-weight: 400;
+  color: var(--fides-text-muted);
+}
+
+.fides-row-name-id-value {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-weight: 500;
   color: var(--fides-accent);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .fides-row-likes {
