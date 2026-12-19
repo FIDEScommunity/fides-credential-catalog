@@ -97,6 +97,12 @@ if (! class_exists('Fides_Credential_Catalog_SSR')) {
                     'description_field' => 'shortDescription',
                     'logo_field'        => null,
                     'detail_param'      => 'credential',
+                    // /credential/{id}/ is the public record address (same idea as /connector/{id}/).
+                    // Registered only when the design detail page exists, so a classic site keeps ?credential=.
+                    'pretty_path'       => class_exists('Fides_Credential_Design') && Fides_Credential_Design::detail_page_id() > 0
+                        ? Fides_Credential_Design::DETAIL_PATH
+                        : '',
+                    'localized_pretty_path' => true,
                     'pages'             => array(
                         'main' => self::catalog_path(),
                     ),

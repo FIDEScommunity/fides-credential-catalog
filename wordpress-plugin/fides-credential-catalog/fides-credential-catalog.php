@@ -3,7 +3,7 @@
  * Plugin Name: FIDES Credential Catalog
  * Plugin URI: https://github.com/FIDEScommunity/fides-credential-catalog
  * Description: Display an interactive catalog of credentials with search and filters. When the master fides_catalog_ssr_enabled flag (provided by FIDES Community Tools Tiles ≥ 1.6.3) is enabled, the plugin also emits a server-rendered listing fallback, per-deeplink SEO meta tags and a DigitalDocument JSON-LD payload so credential detail URLs become indexable by search engines.
- * Version: 1.6.9
+ * Version: 1.7.0
  * Author: FIDES Community
  * Author URI: https://fides.community
  * License: Apache-2.0
@@ -14,17 +14,34 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('FIDES_CREDENTIAL_CATALOG_VERSION', '1.6.9');
+define('FIDES_CREDENTIAL_CATALOG_VERSION', '1.7.0');
 define('FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('FIDES_CREDENTIAL_CATALOG_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('FIDES_CREDENTIAL_CATALOG_DEFAULT_UPDATE_FORM_PATH', '/credentials-update/');
+define('FIDES_CREDENTIAL_CATALOG_DEFAULT_ISSUER_CATALOG_URL', 'https://fides.community/ecosystem-explorer/issuer-catalog/');
+define('FIDES_CREDENTIAL_CATALOG_DEFAULT_RP_CATALOG_URL', 'https://fides.community/ecosystem-explorer/relying-party-catalog/');
+define('FIDES_CREDENTIAL_CATALOG_DEFAULT_WALLET_CATALOG_URL', 'https://fides.community/ecosystem-explorer/personal-wallets/');
+
+/**
+ * Stored catalog base URL, or the default when the option is missing or empty.
+ * Detail pages call this when the matching design-pilot catalog is not installed.
+ */
+function fides_credential_catalog_url_option(string $option, string $default): string {
+    $value = trim((string) get_option($option, ''));
+    return $value !== '' ? $value : $default;
+}
 
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-catalog-ssr.php';
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-catalog-submission-adapter.php';
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-catalog-submission-forms.php';
+require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-design.php';
+require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-overview.php';
+require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-detail-page.php';
 Fides_Credential_Catalog_SSR::bootstrap();
 Fides_Credential_Catalog_Submission_Adapter::bootstrap();
 Fides_Credential_Catalog_Submission_Forms::bootstrap();
+Fides_Credential_Design::bootstrap();
+Fides_Credential_Detail_Page::bootstrap();
 
 /**
  * Detect if the site is running on a .local or localhost URL (local dev).
@@ -60,6 +77,12 @@ function fides_credential_catalog_should_enqueue_assets() {
     if (is_singular()) {
         $post = get_post();
         if ($post instanceof WP_Post && has_shortcode($post->post_content, 'fides_credential_catalog')) {
+            // Pilot overview loads CX assets instead of the classic listing script.
+            if (strpos((string) $post->post_content, 'design="pilot"') !== false
+                && class_exists('Fides_Credential_Design')
+                && Fides_Credential_Design::available()) {
+                return false;
+            }
             return true;
         }
     }
@@ -201,12 +224,72 @@ add_action('wp_enqueue_scripts', 'fides_credential_catalog_enqueue_assets');
  * @return string[]
  */
 function fides_credential_catalog_query_vars($vars) {
-    foreach (array('theme', 'sector', 'credential', 'credentials', 'catalog_page') as $q) {
+    foreach (array('theme', 'sector', 'credential', 'credentials', 'catalog_page', 'fides_credential_share') as $q) {
         $vars[] = $q;
     }
     return $vars;
 }
 add_filter('query_vars', 'fides_credential_catalog_query_vars');
+
+/**
+ * /credential/{slug}/ is served by the detail template page. The segment stays in the credential query var.
+ */
+function fides_credential_catalog_rewrites(): void {
+    if (! class_exists('Fides_Credential_Design') || Fides_Credential_Design::detail_page_id() < 1) {
+        return;
+    }
+    add_rewrite_rule('^credential/([^/]+)/?$', 'index.php?fides_credential_share=1&credential=$matches[1]', 'top');
+}
+add_action('init', 'fides_credential_catalog_rewrites', 6);
+
+/** Sitemap, canonical and structured-data addresses use /credential/{slug}/. */
+add_filter('fides_catalog_detail_url_for', static function ($url, $type, $item) {
+    if ($type === 'credential' && is_array($item) && ! empty($item['id']) && class_exists('Fides_Credential_Design')) {
+        return Fides_Credential_Design::detail_url((string) $item['id']);
+    }
+    return $url;
+}, 10, 3);
+
+/**
+ * /credential/open-checkout-mandate/ carries the catalog slug. The stored id is cred:fidoalliance:open-checkout-mandate.
+ * Without this lookup the shared SEO core finds no record on the short address.
+ */
+add_filter('fides_catalog_find_item_fallback', static function ($item, $id, $type) {
+    if ($item !== null || $type !== 'credential' || ! is_string($id) || ! class_exists('Fides_Credential_Design')) {
+        return $item;
+    }
+    return Fides_Credential_Design::find($id);
+}, 10, 3);
+
+/** Maps the record route to the template page. Without that page the route is not registered. */
+function fides_credential_catalog_map_share_request(array $query_vars): array {
+    if (empty($query_vars['fides_credential_share']) || empty($query_vars['credential'])) {
+        return $query_vars;
+    }
+    unset($query_vars['fides_credential_share'], $query_vars['pagename'], $query_vars['name']);
+    $detail_page = class_exists('Fides_Credential_Design') ? Fides_Credential_Design::detail_page_id() : 0;
+    if ($detail_page > 0) {
+        $query_vars['page_id'] = $detail_page;
+    } else {
+        $query_vars['error'] = '404';
+    }
+    return $query_vars;
+}
+add_filter('request', 'fides_credential_catalog_map_share_request');
+
+/** Flush once when the detail page exists so /credential/{id}/ is a real route. */
+function fides_credential_catalog_maybe_flush_share_rewrites(): void {
+    if (get_option('fides_credential_catalog_share_rewrite') === '1') {
+        return;
+    }
+    if (! class_exists('Fides_Credential_Design') || Fides_Credential_Design::detail_page_id() < 1) {
+        return;
+    }
+    fides_credential_catalog_rewrites();
+    flush_rewrite_rules(false);
+    update_option('fides_credential_catalog_share_rewrite', '1', true);
+}
+add_action('init', 'fides_credential_catalog_maybe_flush_share_rewrites', 20);
 
 /**
  * Avoid redirect_canonical dropping FIDES catalog deep-link parameters (empty search in JS).
@@ -215,6 +298,9 @@ add_filter('query_vars', 'fides_credential_catalog_query_vars');
  * @return string|false
  */
 function fides_credential_catalog_preserve_redirect_canonical($redirect_url) {
+    if (class_exists('Fides_Credential_Design') && Fides_Credential_Design::is_detail_route()) {
+        return false;
+    }
     $keys = array('theme', 'credential', 'credentials', 'catalog_page');
     foreach ($keys as $key) {
         if (isset($_GET[$key]) && (string) $_GET[$key] !== '') {
@@ -237,7 +323,7 @@ function fides_credential_catalog_update_form_url($override = '') {
     return $option !== '' ? esc_url_raw($option) : home_url(FIDES_CREDENTIAL_CATALOG_DEFAULT_UPDATE_FORM_PATH);
 }
 
-function fides_credential_catalog_shortcode($atts) {
+function fides_credential_catalog_shortcode($atts, $content = '') {
     $atts = shortcode_atts(array(
         'show_filters' => 'true',
         'show_search' => 'true',
@@ -246,7 +332,28 @@ function fides_credential_catalog_shortcode($atts) {
         'sector' => '',
         'taxonomy_theme' => '',
         'update_form_url' => '',
+        'design' => '',
+        'title' => '',
+        'intro' => '',
+        'add_url' => '',
+        'update_url' => '',
     ), $atts, 'fides_credential_catalog');
+
+    if ($atts['design'] === 'pilot'
+        && class_exists('Fides_Credential_Design')
+        && Fides_Credential_Design::available()) {
+        Fides_Credential_Design::enqueue();
+        if (has_action('fides_assistant_enqueue_headless') !== false) {
+            do_action('fides_assistant_enqueue_headless');
+        }
+        return Fides_Credential_Overview::render(array(
+            'title'      => (string) $atts['title'],
+            'intro'      => (string) $atts['intro'],
+            'add_url'    => (string) $atts['add_url'],
+            'update_url' => (string) ($atts['update_url'] !== '' ? $atts['update_url'] : $atts['update_form_url']),
+            'content'    => (string) $content,
+        ));
+    }
 
     $show_filters = $atts['show_filters'] === 'true' ? 'true' : 'false';
     $show_search = $atts['show_search'] === 'true' ? 'true' : 'false';
