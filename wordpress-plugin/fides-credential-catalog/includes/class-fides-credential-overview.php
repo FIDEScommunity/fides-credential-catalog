@@ -330,9 +330,10 @@ final class Fides_Credential_Overview {
     }
 
     /**
-     * Card/list row without media: title, authority, one VCT, docType or
-     * type identifier, plus an optional TS11 pill. Format pills stay only
-     * when no identifier exists, because both do not fit on the card.
+     * Card/list row without media. In the card the identifier sits under the
+     * title and the authority follows with a gap. The list keeps Name,
+     * Authority, Identifier as columns. Format pills stay only when no
+     * identifier exists, because both do not fit on the card.
      */
     public static function card(array $item): string {
         $id          = (string) $item['id'];
@@ -348,7 +349,7 @@ final class Fides_Credential_Overview {
             if ($identifiers) {
                 $meta .= '<span class="fides-cx-card__ids">';
                 foreach ($identifiers as $identifier) {
-                    $meta .= '<span class="fides-cx-card__id"><span class="fides-cx-card__id-label">' . esc_html($identifier['label']) . '</span> '
+                    $meta .= '<span class="fides-cx-card__id" title="' . esc_attr($identifier['value']) . '">'
                         . '<span data-no-translation>' . esc_html($identifier['value']) . '</span></span>';
                 }
                 $meta .= '</span>';

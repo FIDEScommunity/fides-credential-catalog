@@ -334,8 +334,7 @@ final class Fides_Credential_Detail_Page {
         if ($identifier === null) {
             return '';
         }
-        return '<p class="fides-cx-hero__ids"><span class="fides-cx-hero__id"><span class="fides-cx-hero__id-label">'
-            . esc_html($identifier['label']) . '</span> '
+        return '<p class="fides-cx-hero__ids"><span class="fides-cx-hero__id">'
             . '<code data-no-translation data-cx-copyable>' . esc_html($identifier['value']) . '</code></span></p>';
     }
 
