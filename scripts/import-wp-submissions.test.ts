@@ -104,3 +104,19 @@ test('buildImportPlan rejects unsafe metadata and invalid credential ids', () =>
   assert.equal(plan.groups.length, 0);
   assert.equal(plan.skipped.length, 1);
 });
+
+test('merge percent-encodes unicode http URLs', () => {
+  const entry = credential('cred:acme:first:sd-jwt-vc', 'First');
+  const credentialRecord = entry.document.credentials?.[0] as Record<string, unknown>;
+  credentialRecord.description = 'Credential \u2013 demo';
+  credentialRecord.schemaUrl = 'https://fides.community/app/uploads/2026/12/FIDES-catalog-media-\u2013-credential.json';
+  const merged = mergeCredentialIntoCatalog(null, entry).credentials?.[0] as {
+    description: string;
+    schemaUrl: string;
+  };
+  assert.equal(merged.description, 'Credential \u2013 demo');
+  assert.equal(
+    merged.schemaUrl,
+    'https://fides.community/app/uploads/2026/12/FIDES-catalog-media-%E2%80%93-credential.json',
+  );
+});
