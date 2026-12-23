@@ -90,16 +90,16 @@ final class Fides_Credential_Detail_Page {
 
         // On a wide screen attributes sit left and formats sit right, so the page nav follows that order.
         $sections = array(
-            'overview'        => 'Overview',
-            'use-cases'       => 'Use cases',
-            'attributes'      => 'Attributes',
-            'formats'         => 'Formats & schemas',
-            'issuers'         => 'Issuers',
-            'relying-parties' => 'Relying parties',
-            'trust'           => 'Trust & governance',
+            'overview'        => Fides_Credential_Design::translated('Overview'),
+            'use-cases'       => Fides_Credential_Design::translated('Use cases'),
+            'attributes'      => Fides_Credential_Design::translated('Attributes'),
+            'formats'         => Fides_Credential_Design::translated('Formats & schemas'),
+            'issuers'         => Fides_Credential_Design::translated('Issuers'),
+            'relying-parties' => Fides_Credential_Design::translated('Relying parties'),
+            'trust'           => Fides_Credential_Design::translated('Trust & governance'),
         );
         if ($marker) {
-            $sections['schema-meta'] = 'Schema metadata';
+            $sections['schema-meta'] = Fides_Credential_Design::translated('Schema metadata');
         }
 
         ob_start();
@@ -162,7 +162,7 @@ final class Fides_Credential_Detail_Page {
 
     <div class="fides-cx-detail__body">
       <section class="fides-cx-section" id="overview" aria-labelledby="overview-title">
-        <h2 class="fides-cx-h2" id="overview-title">Overview</h2>
+        <h2 class="fides-cx-h2" id="overview-title"><?php echo esc_html(Fides_Credential_Design::translated('Overview')); ?></h2>
         <div class="fides-cx-about fides-credential-overview">
           <div class="fides-cx-about__text">
             <?php if ($description) : ?>
@@ -180,7 +180,7 @@ final class Fides_Credential_Detail_Page {
 
       <?php echo self::relation_section( // phpcs:ignore WordPress.Security.EscapeOutput
           'use-cases',
-          'Use cases',
+          Fides_Credential_Design::translated('Use cases'),
           $use_cases,
           static function ($uc) use ($use_case_base) {
               return self::map_use_case($uc, $use_case_base);
@@ -190,7 +190,7 @@ final class Fides_Credential_Detail_Page {
       ); ?>
 
       <aside class="fides-cx-learn fides-cx-learn--inline fides-credential-learn" aria-labelledby="fides-cx-learn-title">
-        <h3 class="fides-cx-learn__title" id="fides-cx-learn-title">Learn more</h3>
+        <h3 class="fides-cx-learn__title" id="fides-cx-learn-title"><?php echo esc_html(Fides_Credential_Design::translated('Learn more')); ?></h3>
         <ul class="fides-cx-learn__list">
           <?php foreach (Fides_Credential_Design::learn_links() as $link) : ?>
             <li><a class="fides-cx-learn__link" href="<?php echo esc_url($link[1]); ?>"><?php echo esc_html($link[0]); ?></a></li>
@@ -200,19 +200,19 @@ final class Fides_Credential_Detail_Page {
 
       <div class="fides-credential-split">
       <section class="fides-cx-section" id="attributes" aria-labelledby="attributes-title">
-        <h2 class="fides-cx-h2" id="attributes-title">Attributes</h2>
+        <h2 class="fides-cx-h2" id="attributes-title"><?php echo esc_html(Fides_Credential_Design::translated('Attributes')); ?></h2>
         <?php echo self::attributes_html($tree, $attr_total); // phpcs:ignore WordPress.Security.EscapeOutput ?>
       </section>
 
       <section class="fides-cx-section" id="formats" aria-labelledby="formats-title">
-        <h2 class="fides-cx-h2" id="formats-title">Formats &amp; schemas</h2>
+        <h2 class="fides-cx-h2" id="formats-title"><?php echo esc_html(Fides_Credential_Design::translated('Formats & schemas')); ?></h2>
         <?php echo self::formats_html($item, $formats); // phpcs:ignore WordPress.Security.EscapeOutput ?>
       </section>
       </div>
 
       <?php echo self::relation_section( // phpcs:ignore WordPress.Security.EscapeOutput
           'issuers',
-          'Issuers',
+          Fides_Credential_Design::translated('Issuers'),
           $issuers,
           static function ($issuer) {
               $iname = trim((string) ($issuer['displayName'] ?? '')) ?: (string) $issuer['id'];
@@ -236,7 +236,7 @@ final class Fides_Credential_Detail_Page {
 
       <?php echo self::relation_section( // phpcs:ignore WordPress.Security.EscapeOutput
           'relying-parties',
-          'Relying parties',
+          Fides_Credential_Design::translated('Relying parties'),
           $rps,
           static function ($rp) {
               $rname = trim((string) ($rp['name'] ?? '')) ?: (string) $rp['id'];
@@ -259,19 +259,19 @@ final class Fides_Credential_Detail_Page {
       ); ?>
 
       <section class="fides-cx-section" id="trust" aria-labelledby="trust-title">
-        <h2 class="fides-cx-h2" id="trust-title">Trust &amp; governance</h2>
+        <h2 class="fides-cx-h2" id="trust-title"><?php echo esc_html(Fides_Credential_Design::translated('Trust & governance')); ?></h2>
         <?php echo self::trust_html($item, $ts11); // phpcs:ignore WordPress.Security.EscapeOutput ?>
       </section>
 
       <?php if ($marker) : ?>
       <section class="fides-cx-section" id="schema-meta" aria-labelledby="schema-meta-title">
-        <h2 class="fides-cx-h2" id="schema-meta-title"><span class="fides-cx-termhead"><span>Schema metadata</span><?php echo self::info_button(Fides_Credential_Design::TS11_TEMPLATE, 'About TS11 metadata'); // phpcs:ignore WordPress.Security.EscapeOutput ?></span></h2>
+        <h2 class="fides-cx-h2" id="schema-meta-title"><span class="fides-cx-termhead"><span><?php echo esc_html(Fides_Credential_Design::translated('Schema metadata')); ?></span><?php echo self::info_button(Fides_Credential_Design::TS11_TEMPLATE, 'About TS11 metadata'); // phpcs:ignore WordPress.Security.EscapeOutput ?></span></h2>
         <?php echo self::schema_meta_html($ts11); // phpcs:ignore WordPress.Security.EscapeOutput ?>
       </section>
       <?php endif; ?>
       <?php echo self::tags_html($item); // phpcs:ignore WordPress.Security.EscapeOutput ?>
       <?php if ($updated !== '') : ?>
-        <p class="fides-cx-updated"><span>Last updated</span> <time datetime="<?php echo esc_attr(gmdate('Y-m-d', Fides_Credential_Design::updated_ts($item))); ?>" data-no-translation><?php echo esc_html($updated); ?></time></p>
+        <p class="fides-cx-updated"><span><?php echo esc_html(Fides_Credential_Design::translated('Last updated')); ?></span> <time datetime="<?php echo esc_attr(gmdate('Y-m-d', Fides_Credential_Design::updated_ts($item))); ?>" data-no-translation><?php echo esc_html($updated); ?></time></p>
       <?php endif; ?>
     </div>
   </div>
@@ -456,9 +456,9 @@ final class Fides_Credential_Detail_Page {
         $html .= '</ul>';
         if ($count > 2) {
             $html .= '<button type="button" class="fides-cx-wallets-more" data-cx-wallets-more hidden aria-expanded="false">'
-                . '<span data-cx-wallets-more-label>View all&nbsp;<span data-no-translation>' . esc_html((string) $count) . '</span>&nbsp;'
-                . esc_html(strtolower($title)) . '&nbsp;<span aria-hidden="true">→</span></span>'
-                . '<span data-cx-wallets-less-label hidden>View less</span></button>';
+                . '<span data-cx-wallets-more-label>' . esc_html(Fides_Credential_Design::translated('View all')) . '&nbsp;<span data-no-translation>' . esc_html((string) $count) . '</span>&nbsp;'
+                . esc_html(function_exists('mb_strtolower') ? mb_strtolower($title) : strtolower($title)) . '&nbsp;<span aria-hidden="true">→</span></span>'
+                . '<span data-cx-wallets-less-label hidden>' . esc_html(Fides_Credential_Design::translated('View less')) . '</span></button>';
         }
         return $html . '</section>';
     }
@@ -594,8 +594,9 @@ final class Fides_Credential_Detail_Page {
         $html .= '</tbody></table></div>';
         if (count($rows) > self::ATTR_PREVIEW) {
             $html .= '<button type="button" class="fides-cx-wallets-more fides-credential-attrs__more" data-cx-attrs-toggle aria-expanded="false" aria-controls="attributes-list">'
-                . '<span data-cx-attrs-more-label>View all&nbsp;<span data-no-translation>' . esc_html((string) $total) . '</span>&nbsp;attributes&nbsp;<span aria-hidden="true">→</span></span>'
-                . '<span data-cx-attrs-less-label hidden>View less</span></button>';
+                . '<span data-cx-attrs-more-label>' . esc_html(Fides_Credential_Design::translated('View all')) . '&nbsp;<span data-no-translation>' . esc_html((string) $total) . '</span>&nbsp;'
+                . esc_html(Fides_Credential_Design::translated('attributes')) . '&nbsp;<span aria-hidden="true">→</span></span>'
+                . '<span data-cx-attrs-less-label hidden>' . esc_html(Fides_Credential_Design::translated('View less')) . '</span></button>';
         }
         return $html . '</div>';
     }

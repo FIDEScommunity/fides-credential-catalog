@@ -217,7 +217,7 @@ final class Fides_Credential_Overview {
         <?php if ($visible) : ?>
           <ul class="fides-cx-cards fides-cx-cards--no-media<?php echo $state['view'] === 'list' ? ' fides-cx-cards--list' : ''; ?>" data-cx-results>
             <?php if ($state['view'] === 'list') : ?>
-              <li class="fides-cx-cards__head" aria-hidden="true"><span>Name</span><span>Authority</span><span>Identifier</span></li>
+              <li class="fides-cx-cards__head" aria-hidden="true"><span>Name</span><span>Identifier</span><span>Authority</span></li>
             <?php endif; ?>
             <?php foreach ($visible as $item) : ?>
               <li><?php echo self::card($item); // phpcs:ignore WordPress.Security.EscapeOutput ?></li>
@@ -305,7 +305,7 @@ final class Fides_Credential_Overview {
         return '<template data-cx-cards data-cx-swap="cards" data-no-dynamic-translation>' . $cards . '</template>'
             . '<template data-cx-parts data-no-dynamic-translation>'
             . '<span data-cx-part="one">credential type</span><span data-cx-part="many">credential types</span>'
-            . '<li class="fides-cx-cards__head" aria-hidden="true" data-cx-part="head"><span>Name</span><span>Authority</span><span>Identifier</span></li>'
+            . '<li class="fides-cx-cards__head" aria-hidden="true" data-cx-part="head"><span>Name</span><span>Identifier</span><span>Authority</span></li>'
             . '<span data-cx-part="showing">Showing</span><span data-cx-part="of">of</span>'
             . '<span data-cx-part="prev"><span aria-hidden="true">←</span> <span>Previous</span></span>'
             . '<span data-cx-part="next"><span>Next</span> <span aria-hidden="true">→</span></span>'
@@ -330,10 +330,9 @@ final class Fides_Credential_Overview {
     }
 
     /**
-     * Card/list row without media. In the card the identifier sits under the
-     * title and the authority follows with a gap. The list keeps Name,
-     * Authority, Identifier as columns. Format pills stay only when no
-     * identifier exists, because both do not fit on the card.
+     * Card/list row without media. HTML order matches the card: name, identifier,
+     * authority. The list columns are Name, Identifier, Authority. Format pills
+     * stay only when no identifier exists, because both do not fit on the card.
      */
     public static function card(array $item): string {
         $id          = (string) $item['id'];
@@ -368,8 +367,8 @@ final class Fides_Credential_Overview {
         return '<article class="fides-cx-card fides-cx-card--no-media fides-cx-card--credential" data-credential-id="' . esc_attr($id) . '"' . Fides_Credential_Design::analytics_attrs($item) . '>'
             . '<div class="fides-cx-card__body">'
             . '<h3 class="fides-cx-card__title"><a class="fides-cx-card__link" href="' . esc_url(Fides_Credential_Design::detail_url($id)) . '">' . esc_html($name) . '</a></h3>'
-            . ($authority !== '' ? '<p class="fides-cx-card__provider">' . esc_html($authority) . '</p>' : '')
             . $meta
+            . ($authority !== '' ? '<p class="fides-cx-card__provider">' . esc_html($authority) . '</p>' : '')
             . '</div>'
             . '<p class="fides-cx-card__likes"' . ($likes > 0 ? '' : ' hidden') . '><span aria-hidden="true">★</span> <span data-no-translation>' . esc_html((string) $likes) . '</span><span class="fides-ds-visually-hidden"> likes</span></p>'
             . '</article>';

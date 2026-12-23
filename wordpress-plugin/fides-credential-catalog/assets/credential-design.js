@@ -824,6 +824,7 @@
           });
         }
         measureAttrDescriptions(root);
+        btn.focus();
       });
     });
 

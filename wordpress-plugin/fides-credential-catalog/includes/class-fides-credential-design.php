@@ -229,17 +229,47 @@ final class Fides_Credential_Design {
     /** Same text as the overview intro. */
     private const OVERVIEW_DESCRIPTION = 'The Credential Catalog lists credential types used with digital wallets: what information they carry, which formats and schemas they use, who defines them, and where they appear with issuers and relying parties.';
 
+    /**
+     * Dutch interface text. TranslatePress covers strings already in its dictionary; these catalog labels are
+     * printed from PHP and stay English unless this map supplies them.
+     */
+    private const NL = array(
+        'Overview'              => 'Overzicht',
+        'Use cases'             => 'Usecases',
+        'Attributes'            => 'Attributen',
+        'Formats & schemas'     => 'Formaten en schema’s',
+        'Issuers'               => 'Uitgevers',
+        'Relying parties'       => 'Vertrouwende partijen',
+        'Trust & governance'    => 'Vertrouwen en governance',
+        'Schema metadata'       => 'Schemametadata',
+        'Learn more'            => 'Meer informatie',
+        'Last updated'          => 'Laatst bijgewerkt',
+        'View all'              => 'Alles bekijken',
+        'View less'             => 'Minder tonen',
+        'attributes'            => 'attributen',
+        'Credential types'      => 'Credentialtypen',
+        'Credentials'           => 'Credentials',
+        'Credential catalog'    => 'Credentialcatalogus',
+        'Credential type not found' => 'Credentialtype niet gevonden',
+    );
+
     public static function bootstrap(): void {
         add_action('wp_enqueue_scripts', array(__CLASS__, 'register_assets'), 24);
         add_action('wp_enqueue_scripts', array(__CLASS__, 'enqueue_for_current_post'), 25);
         add_action('template_redirect', array(__CLASS__, 'redirect_to_detail_route'), 5);
+        add_action('template_redirect', array(__CLASS__, 'prepare_canonical'), 20);
         add_filter('get_canonical_url', array(__CLASS__, 'filter_canonical_url'), 20, 2);
+        add_filter('wpseo_frontend_presenters', array(__CLASS__, 'filter_yoast_presenters'), 20);
         add_filter('document_title_parts', array(__CLASS__, 'filter_title_parts'), 20);
         add_filter('pre_get_document_title', array(__CLASS__, 'filter_document_title'), 30);
         add_filter('wp_robots', array(__CLASS__, 'filter_robots'), 20);
         add_filter('fides_catalog_seo_description_for', array(__CLASS__, 'filter_seo_description'), 20, 3);
         add_action('wp_head', array(__CLASS__, 'render_share_meta'), 99);
         add_action('wp_head', array(__CLASS__, 'render_og_locale'), 100);
+        // Yoast prints no rel=canonical when its robots are noindex. The catalog
+        // still names the record or overview URL, without a second canonical.
+        add_action('wp_head', array(__CLASS__, 'render_canonical'), 1);
+        add_action('wp_head', array(__CLASS__, 'render_record_jsonld'), 30);
         // Yoast prints the template page unless these run. They do not change robots:
         // the design-review guard keeps noindex, and production uses the site setting.
         foreach (array(
@@ -252,6 +282,8 @@ final class Fides_Credential_Design {
             'wpseo_twitter_title'       => 'filter_yoast_og_title',
             'wpseo_opengraph_url'       => 'filter_yoast_canonical',
             'wpseo_twitter_url'         => 'filter_yoast_canonical',
+            'wpseo_schema_webpage'      => 'filter_yoast_schema_webpage',
+            'wpseo_schema_breadcrumb'   => 'filter_yoast_schema_breadcrumb',
         ) as $hook => $method) {
             add_filter($hook, array(__CLASS__, $method), 100);
         }
@@ -328,8 +360,25 @@ final class Fides_Credential_Design {
         wp_enqueue_script(self::SCRIPT_HANDLE);
     }
 
-    /** A UI string in the current TranslatePress language when available. */
+    /** True when the page is shown in Dutch (TranslatePress switches the locale on /nl/). */
+    public static function is_dutch(): bool {
+        foreach (array(function_exists('determine_locale') ? (string) determine_locale() : '', (string) get_locale()) as $locale) {
+            if ($locale !== '' && stripos($locale, 'nl') === 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A UI string in the current language: the PHP map first, then the TranslatePress dictionary. */
     public static function translated(string $text, string $source = ''): string {
+        $key = $source !== '' ? $source : $text;
+        if (self::is_dutch() && isset(self::NL[ $key ])) {
+            return self::NL[ $key ];
+        }
+        if (self::is_dutch() && isset(self::NL[ $text ])) {
+            return self::NL[ $text ];
+        }
         return class_exists('Fides_CX_Shell') ? Fides_CX_Shell::translated($text, $source) : $text;
     }
 
@@ -428,7 +477,10 @@ final class Fides_Credential_Design {
         }
         if (self::on_overview_page()) {
             $plain = self::overview_url();
-            return $plain !== '' ? $plain : $canonical_url;
+            if ($plain === '') {
+                return $canonical_url;
+            }
+            return class_exists('Fides_CX_Shell') ? Fides_CX_Shell::overview_canonical_url($plain, self::PAGE_PARAM) : $plain;
         }
         return $canonical_url;
     }
@@ -507,6 +559,195 @@ final class Fides_Credential_Design {
     }
 
     /**
+     * Yoast describes the WordPress template page. Point the WebPage node at the
+     * credential record or the overview, and keep one graph.
+     *
+     * @param mixed $data
+     * @return mixed
+     */
+    public static function filter_yoast_schema_webpage($data) {
+        if (! is_array($data)) {
+            return $data;
+        }
+        $seo = self::seo_page();
+        if ($seo === null) {
+            return $data;
+        }
+        $url = $seo['url'];
+        if (isset($data['@id'])) {
+            $data['@id'] = $url . '#webpage';
+        }
+        $data['url']  = $url;
+        $data['name'] = $seo['name'];
+        if ($seo['description'] !== '') {
+            $data['description'] = $seo['description'];
+        } else {
+            unset($data['description']);
+        }
+        unset($data['primaryImageOfPage'], $data['image'], $data['thumbnailUrl']);
+        if (isset($data['breadcrumb']) && is_array($data['breadcrumb'])) {
+            $data['breadcrumb']['@id'] = $url . '#breadcrumb';
+        }
+        if ($seo['record']) {
+            $data['@type']      = 'ItemPage';
+            $data['mainEntity'] = array('@id' => $url . '#entity');
+        }
+        if (isset($data['potentialAction']) && is_array($data['potentialAction'])) {
+            foreach ($data['potentialAction'] as $i => $action) {
+                if (! is_array($action) || ! isset($action['target'])) {
+                    continue;
+                }
+                $data['potentialAction'][ $i ]['target'] = is_array($action['target']) ? array($url) : $url;
+            }
+        }
+        return $data;
+    }
+
+    /**
+     * The last Yoast crumb is the template page. Replace it with the record or overview.
+     *
+     * @param mixed $data
+     * @return mixed
+     */
+    public static function filter_yoast_schema_breadcrumb($data) {
+        if (! is_array($data)) {
+            return $data;
+        }
+        $seo = self::seo_page();
+        if ($seo === null) {
+            return $data;
+        }
+        $data['@id'] = $seo['url'] . '#breadcrumb';
+        if (! empty($data['itemListElement']) && is_array($data['itemListElement'])) {
+            $last = count($data['itemListElement']) - 1;
+            if (is_array($data['itemListElement'][ $last ])) {
+                $data['itemListElement'][ $last ]['name'] = $seo['name'];
+                unset($data['itemListElement'][ $last ]['item']);
+            }
+        }
+        return $data;
+    }
+
+    /**
+     * Canonical URL for the current overview or known record. Empty when this
+     * request is not one of those pages, or the record is unknown.
+     */
+    private static function seo_canonical_url(): string {
+        $seo = self::seo_page();
+        return $seo !== null ? $seo['url'] : '';
+    }
+
+    /**
+     * @return array{url:string,name:string,description:string,record:bool}|null
+     */
+    private static function seo_page(): ?array {
+        if (self::on_detail_route()) {
+            $item = self::routed_record();
+            if ($item === null) {
+                return null;
+            }
+            return array(
+                'url'         => self::detail_url((string) $item['id']),
+                'name'        => (string) $item['displayName'],
+                'description' => self::meta_description($item),
+                'record'      => true,
+            );
+        }
+        if (self::on_overview_page()) {
+            $plain = self::overview_url();
+            if ($plain === '') {
+                return null;
+            }
+            $url = class_exists('Fides_CX_Shell') ? Fides_CX_Shell::overview_canonical_url($plain, self::PAGE_PARAM) : $plain;
+            return array(
+                'url'         => $url,
+                'name'        => self::OVERVIEW_TITLE,
+                'description' => self::OVERVIEW_DESCRIPTION,
+                'record'      => false,
+            );
+        }
+        return null;
+    }
+
+    /** Keep one canonical owner: WordPress core when Yoast is absent, this plugin when Yoast is present. */
+    public static function prepare_canonical(): void {
+        if (! defined('WPSEO_VERSION') || self::seo_canonical_url() === '') {
+            return;
+        }
+        remove_action('wp_head', 'rel_canonical');
+    }
+
+    /**
+     * Yoast drops its canonical presenter output on noindex. The catalog prints the URL itself.
+     *
+     * @param mixed $presenters
+     * @return mixed
+     */
+    public static function filter_yoast_presenters($presenters) {
+        if (! is_array($presenters) || self::seo_canonical_url() === '') {
+            return $presenters;
+        }
+        return array_values(array_filter($presenters, static function ($presenter) {
+            return ! is_object($presenter) || ! is_a($presenter, 'Yoast\\WP\\SEO\\Presenters\\Canonical_Presenter');
+        }));
+    }
+
+    /** One canonical for the overview or a known record when Yoast owns the head. */
+    public static function render_canonical(): void {
+        if (! defined('WPSEO_VERSION')) {
+            return;
+        }
+        $url = self::seo_canonical_url();
+        if ($url === '') {
+            return;
+        }
+        echo '<link rel="canonical" href="' . esc_url($url) . "\" />\n";
+    }
+
+    /**
+     * DigitalDocument JSON-LD for a known credential when the shared SEO core did not
+     * already print it. Yoast keeps the WebPage graph; this node is the record.
+     */
+    public static function render_record_jsonld(): void {
+        if (! self::on_detail_route() || self::core_prints_detail()) {
+            return;
+        }
+        $item = self::routed_record();
+        if ($item === null) {
+            return;
+        }
+        $url  = self::detail_url((string) $item['id']);
+        $data = array(
+            '@context'         => 'https://schema.org',
+            '@type'            => 'DigitalDocument',
+            '@id'              => $url . '#entity',
+            'name'             => (string) $item['displayName'],
+            'url'              => $url,
+            'mainEntityOfPage' => array('@type' => 'WebPage', '@id' => $url . '#webpage'),
+        );
+        $description = self::meta_description($item);
+        if ($description !== '') {
+            $data['description'] = $description;
+        }
+        $authority = is_array($item['authority'] ?? null) ? $item['authority'] : array();
+        if (! empty($authority['name'])) {
+            $publisher = array('@type' => 'Organization', 'name' => (string) $authority['name']);
+            if (! empty($authority['url'])) {
+                $publisher['url'] = (string) $authority['url'];
+            }
+            $data['publisher'] = $publisher;
+        }
+        $formats = self::format_labels($item);
+        if ($formats) {
+            $data['encodingFormat'] = count($formats) === 1 ? $formats[0] : $formats;
+        }
+        if (! empty($item['nativeIdentifier'])) {
+            $data['identifier'] = (string) $item['nativeIdentifier'];
+        }
+        echo '<script type="application/ld+json">' . wp_json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "</script>\n";
+    }
+
+    /**
      * Description used by the shared SEO core. shortDescription wins; the schema
      * file text is the same fallback the detail page uses.
      *
@@ -540,7 +781,11 @@ final class Fides_Credential_Design {
             return;
         }
         if (self::on_overview_page()) {
-            self::print_share_tags(self::OVERVIEW_TITLE, self::OVERVIEW_DESCRIPTION, self::overview_url(), 'website');
+            $plain = self::overview_url();
+            $url   = ($plain !== '' && class_exists('Fides_CX_Shell'))
+                ? Fides_CX_Shell::overview_canonical_url($plain, self::PAGE_PARAM)
+                : $plain;
+            self::print_share_tags(self::OVERVIEW_TITLE, self::OVERVIEW_DESCRIPTION, $url, 'website');
         }
     }
 
@@ -551,6 +796,9 @@ final class Fides_Credential_Design {
         }
         if (self::on_detail_route() && self::routed_record() === null) {
             $robots['noindex'] = true;
+        }
+        if (self::on_overview_page() && class_exists('Fides_CX_Shell')) {
+            $robots = Fides_CX_Shell::robots_for_overview($robots, true);
         }
         return $robots;
     }
