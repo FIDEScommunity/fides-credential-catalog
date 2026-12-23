@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-22T13:45:27.781Z",
+  "generatedAt": "2026-12-23T13:27:11.632Z",
   "byCredentialId": {
     "cred:iso:mdl": {
-      "total": 16,
+      "total": 15,
       "production": 0,
-      "test": 16
+      "test": 15
     },
     "cred:eu:hiid": {
       "total": 6,
@@ -17,14 +17,14 @@
       "test": 8
     },
     "cred:eu:pid": {
-      "total": 19,
+      "total": 18,
       "production": 0,
-      "test": 19
+      "test": 18
     },
     "cred:eu:age-verification": {
-      "total": 16,
+      "total": 15,
       "production": 0,
-      "test": 16
+      "test": 15
     },
     "cred:eu:msisdn": {
       "total": 5,
