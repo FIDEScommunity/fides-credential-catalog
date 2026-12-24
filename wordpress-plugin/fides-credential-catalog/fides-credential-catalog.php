@@ -3,7 +3,7 @@
  * Plugin Name: FIDES Credential Catalog
  * Plugin URI: https://github.com/FIDEScommunity/fides-credential-catalog
  * Description: Display an interactive catalog of credentials with search and filters. When the master fides_catalog_ssr_enabled flag (provided by FIDES Community Tools Tiles ≥ 1.6.3) is enabled, the plugin also emits a server-rendered listing fallback, per-deeplink SEO meta tags and a DigitalDocument JSON-LD payload so credential detail URLs become indexable by search engines.
- * Version: 1.7.0
+ * Version: 1.7.1
  * Author: FIDES Community
  * Author URI: https://fides.community
  * License: Apache-2.0
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('FIDES_CREDENTIAL_CATALOG_VERSION', '1.7.0');
+define('FIDES_CREDENTIAL_CATALOG_VERSION', '1.7.1');
 define('FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('FIDES_CREDENTIAL_CATALOG_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('FIDES_CREDENTIAL_CATALOG_DEFAULT_UPDATE_FORM_PATH', '/credentials-update/');
@@ -37,11 +37,13 @@ require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credent
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-design.php';
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-overview.php';
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-detail-page.php';
+require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-sitemap.php';
 Fides_Credential_Catalog_SSR::bootstrap();
 Fides_Credential_Catalog_Submission_Adapter::bootstrap();
 Fides_Credential_Catalog_Submission_Forms::bootstrap();
 Fides_Credential_Design::bootstrap();
 Fides_Credential_Detail_Page::bootstrap();
+Fides_Credential_Sitemap::bootstrap();
 
 /**
  * Detect if the site is running on a .local or localhost URL (local dev).
@@ -337,6 +339,7 @@ function fides_credential_catalog_shortcode($atts, $content = '') {
         'intro' => '',
         'add_url' => '',
         'update_url' => '',
+        'learn_url' => '',
     ), $atts, 'fides_credential_catalog');
 
     if ($atts['design'] === 'pilot'
@@ -352,6 +355,7 @@ function fides_credential_catalog_shortcode($atts, $content = '') {
             'add_url'    => (string) $atts['add_url'],
             'update_url' => (string) ($atts['update_url'] !== '' ? $atts['update_url'] : $atts['update_form_url']),
             'content'    => (string) $content,
+            'learn_url'  => (string) $atts['learn_url'],
         ));
     }
 

@@ -96,6 +96,7 @@ final class Fides_Credential_Detail_Page {
             'formats'         => Fides_Credential_Design::translated('Formats & schemas'),
             'issuers'         => Fides_Credential_Design::translated('Issuers'),
             'relying-parties' => Fides_Credential_Design::translated('Relying parties'),
+            'wallets'         => Fides_Credential_Design::translated('Personal wallets'),
             'trust'           => Fides_Credential_Design::translated('Trust & governance'),
         );
         if ($marker) {
@@ -258,6 +259,21 @@ final class Fides_Credential_Detail_Page {
           true
       ); ?>
 
+      <?php echo self::relation_section( // phpcs:ignore WordPress.Security.EscapeOutput
+          'wallets',
+          Fides_Credential_Design::translated('Personal wallets'),
+          Fides_Credential_Design::wallets_for($id),
+          static function ($wallet) {
+              return array(
+                  'name'  => (string) $wallet['name'],
+                  'url'   => Fides_Credential_Design::wallet_url((string) $wallet['id']),
+                  'meta'  => $wallet['via'] ? Fides_Credential_Design::translated('Named by') . ' ' . implode(', ', $wallet['via']) : '',
+                  'image' => '',
+              );
+          },
+          'No personal wallets have been linked to this credential type yet.'
+      ); ?>
+
       <section class="fides-cx-section" id="trust" aria-labelledby="trust-title">
         <h2 class="fides-cx-h2" id="trust-title"><?php echo esc_html(Fides_Credential_Design::translated('Trust & governance')); ?></h2>
         <?php echo self::trust_html($item, $ts11); // phpcs:ignore WordPress.Security.EscapeOutput ?>
@@ -397,12 +413,7 @@ final class Fides_Credential_Detail_Page {
      */
     private static function map_use_case(array $uc, string $use_case_base): array {
         $title = trim((string) ($uc['title'] ?? '')) ?: (string) $uc['id'];
-        $url   = '';
-        if (class_exists('Fides_Use_Case_Design')) {
-            $url = $use_case_base !== ''
-                ? Fides_Use_Case_Design::detail_url((string) $uc['id'], $use_case_base)
-                : Fides_Use_Case_Design::detail_url((string) $uc['id']);
-        }
+        $url   = Fides_Credential_Design::use_case_url((string) $uc['id'], $use_case_base);
         $image = '';
         if (class_exists('Fides_DS_Gallery')) {
             $image = Fides_DS_Gallery::http_url((string) ($uc['imageUrl'] ?? ''));
@@ -611,7 +622,7 @@ final class Fides_Credential_Detail_Page {
                 $reg    = (string) ($authority['registryId'] ?? '');
                 $trusted_rows[] = array(
                     'framework' => $fw !== '' ? $fw : '—',
-                    'registry'  => $scheme !== ''
+                    'registry'  => $scheme !== '' && Fides_Credential_Design::scheme_url($scheme) !== ''
                         ? '<a href="' . esc_url(Fides_Credential_Design::scheme_url($scheme)) . '">' . esc_html($reg !== '' ? $reg : $scheme) . '</a>'
                         : esc_html($reg !== '' ? $reg : '—'),
                 );
@@ -642,7 +653,9 @@ final class Fides_Credential_Detail_Page {
             if ($ref_id === '') {
                 continue;
             }
-            $extends[] = '<a href="' . esc_url(Fides_Credential_Design::detail_url($ref_id)) . '">' . esc_html($label) . '</a>';
+            $extends[] = Fides_Credential_Design::find($ref_id) !== null
+                ? '<a href="' . esc_url(Fides_Credential_Design::detail_url($ref_id)) . '">' . esc_html($label) . '</a>'
+                : esc_html($label);
         }
         if (count($extends) === 1) {
             $binding_rows['Extends'] = $extends[0];

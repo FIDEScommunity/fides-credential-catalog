@@ -2,13 +2,21 @@
 Contributors: fidescommunity
 Requires at least: 5.0
 Tested up to: 6.7
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 License: Apache-2.0
 License URI: https://www.apache.org/licenses/LICENSE-2.0
 
 Interactive credential catalog with search, filters, and optional SSR/SEO via fides-community-tools-tiles.
 
 == Changelog ==
+
+= 1.7.1 =
+* Sort by issuers and relying parties, personal wallets on the record page and the Yivi ecosystem filter are back.
+* Records are listed in the Yoast sitemap.
+* Related links stay on this site and only appear when the destination exists.
+* Form sections are H2 headings; forms and the sign-in card have their own white surface on coloured themes.
+* Search covers identifiers, taxonomy labels and attribute names again.
+* The record page without a record is noindex and left out of the sitemap.
 
 = 1.7.0 =
 * Design pilot (fides-cx): server-rendered overview and detail for design="pilot", no letter/media tiles on credential cards.

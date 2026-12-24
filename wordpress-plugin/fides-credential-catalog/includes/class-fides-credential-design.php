@@ -26,6 +26,8 @@ final class Fides_Credential_Design {
     public const PAGE_SIZE     = 18;
     public const PAGE_PARAM    = 'catalog_page';
 
+    private const USE_CASE_DATA_URL = 'https://raw.githubusercontent.com/FIDEScommunity/fides-use-case-catalog/main/data/aggregated.json';
+
     public const CATALOG_REPOSITORY = 'https://github.com/FIDEScommunity/fides-credential-catalog';
 
     /** @var array<string, array<string, mixed>>|null */
@@ -46,6 +48,8 @@ final class Fides_Credential_Design {
         'lastUpdated' => 'Last updated',
         'rating'      => 'Likes',
         'az'          => 'A-Z',
+        'issuers'        => 'Issuers',
+        'relyingParties' => 'Relying parties',
     );
 
     /**
@@ -165,6 +169,22 @@ final class Fides_Credential_Design {
         'iso_mdl'     => 'ISO mDL',
         'india_stack' => 'India Stack',
         'swiyu'       => 'Swiyu',
+        'yivi'        => 'Yivi',
+    );
+
+    /** Sector codes of old links, as the classic listing read them. */
+    private const LEGACY_SECTORS = array(
+        'government'    => 'public_sector',
+        'travel'        => 'mobility',
+        'hospitality'   => 'retail',
+        'employment'    => 'digital',
+        'telecom'       => 'digital',
+        'utilities'     => 'energy',
+        'insurance'     => 'finance',
+        'real-estate'   => 'construction',
+        'automotive'    => 'mobility',
+        'entertainment' => 'retail',
+        'other'         => 'digital',
     );
 
     public const THEME_LABELS = array(
@@ -240,6 +260,8 @@ final class Fides_Credential_Design {
         'Formats & schemas'     => 'Formaten en schema’s',
         'Issuers'               => 'Uitgevers',
         'Relying parties'       => 'Vertrouwende partijen',
+        'Personal wallets'      => 'Persoonlijke wallets',
+        'Named by'              => 'Genoemd door',
         'Trust & governance'    => 'Vertrouwen en governance',
         'Schema metadata'       => 'Schemametadata',
         'Learn more'            => 'Meer informatie',
@@ -264,6 +286,7 @@ final class Fides_Credential_Design {
         add_filter('pre_get_document_title', array(__CLASS__, 'filter_document_title'), 30);
         add_filter('wp_robots', array(__CLASS__, 'filter_robots'), 20);
         add_filter('fides_catalog_seo_description_for', array(__CLASS__, 'filter_seo_description'), 20, 3);
+        add_filter('wpseo_robots_array', array(__CLASS__, 'filter_yoast_robots'), 20);
         add_action('wp_head', array(__CLASS__, 'render_share_meta'), 99);
         add_action('wp_head', array(__CLASS__, 'render_og_locale'), 100);
         // Yoast prints no rel=canonical when its robots are noindex. The catalog
@@ -794,11 +817,31 @@ final class Fides_Credential_Design {
         if (! is_array($robots)) {
             return $robots;
         }
-        if (self::on_detail_route() && self::routed_record() === null) {
+        if (self::is_empty_record_view()) {
             $robots['noindex'] = true;
         }
         if (self::on_overview_page() && class_exists('Fides_CX_Shell')) {
             $robots = Fides_CX_Shell::robots_for_overview($robots, true);
+        }
+        return $robots;
+    }
+
+    /** An unknown record, or the record page opened without a record. */
+    private static function is_empty_record_view(): bool {
+        $page     = self::detail_page_id();
+        $template = $page > 0 && is_page() && (int) get_queried_object_id() === $page;
+        return ($template || self::on_detail_route()) && self::routed_record() === null;
+    }
+
+    /**
+     * Yoast prints its own robots tag. An empty record view must not be indexed.
+     *
+     * @param mixed $robots
+     * @return mixed
+     */
+    public static function filter_yoast_robots($robots) {
+        if (is_array($robots) && self::is_empty_record_view()) {
+            $robots['index'] = 'noindex';
         }
         return $robots;
     }
@@ -1832,7 +1875,7 @@ final class Fides_Credential_Design {
     public static function use_cases_for(string $id): array {
         if (self::$use_cases === null) {
             self::$use_cases = array();
-            foreach (class_exists('Fides_Use_Case_Design') ? Fides_Use_Case_Design::items() : array() as $use_case) {
+            foreach (self::use_case_items() as $use_case) {
                 foreach ((array) ($use_case['links']['credentials'] ?? array()) as $link) {
                     $ref = is_array($link) ? trim((string) ($link['refId'] ?? '')) : '';
                     if ($ref !== '') {
@@ -1845,6 +1888,44 @@ final class Fides_Credential_Design {
             }
         }
         return self::$use_cases[ $id ] ?? array();
+    }
+
+    /** @return list<array<string, mixed>> Published use cases, also when the use case plugin has no design class. */
+    private static function use_case_items(): array {
+        if (class_exists('Fides_Use_Case_Design')) {
+            return Fides_Use_Case_Design::items();
+        }
+        $items = get_transient('fides_credential_use_cases');
+        if (! is_array($items)) {
+            $response = wp_remote_get(self::USE_CASE_DATA_URL, array('timeout' => 8));
+            $data     = ! is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200
+                ? json_decode((string) wp_remote_retrieve_body($response), true) : null;
+            $items    = is_array($data['useCases'] ?? null) ? $data['useCases'] : array();
+            set_transient('fides_credential_use_cases', $items, $items ? HOUR_IN_SECONDS : MINUTE_IN_SECONDS);
+        }
+        return array_values(array_filter($items, static function ($item) {
+            return is_array($item) && ! empty($item['id']);
+        }));
+    }
+
+    /** Use case record address: its own page with the new plugin, the ?usecase= link with the old one. */
+    public static function use_case_url(string $id, string $detail_base = ''): string {
+        if (class_exists('Fides_Use_Case_Design')) {
+            return $detail_base !== ''
+                ? Fides_Use_Case_Design::detail_url($id, $detail_base)
+                : Fides_Use_Case_Design::detail_url($id);
+        }
+        return add_query_arg('usecase', rawurlencode($id), home_url('/ecosystem-explorer/use-cases/'));
+    }
+
+    /** True when a record of another catalog is published in that catalog's data. */
+    private static function listed_in(string $type, string $id): bool {
+        foreach (self::source_items($type) as $item) {
+            if ((string) ($item['id'] ?? '') === $id) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return list<array<string, mixed>> Items of another registered catalog type. */
@@ -1958,7 +2039,7 @@ final class Fides_Credential_Design {
         if (class_exists('Fides_Wallet_Design') && Fides_Wallet_Design::find($id) !== null) {
             return Fides_Wallet_Design::detail_url($id, Fides_Wallet_Design::pilot_detail_base());
         }
-        return self::wallet_catalog_record_url($id);
+        return self::listed_in('wallet', $id) ? self::wallet_catalog_record_url($id) : '';
     }
 
     /** Wallet catalog deep link (?wallet=), which opens that wallet's record; ?wallets= only filters the list. */
@@ -1989,6 +2070,10 @@ final class Fides_Credential_Design {
     /** Catalog base with a trailing slash on its path; a query in the stored base is kept for add_query_arg. */
     private static function catalog_base(string $option, string $default): string {
         $url  = fides_credential_catalog_url_option($option, $default);
+        $host = (string) wp_parse_url($url, PHP_URL_HOST);
+        if (in_array($host, array('fides.community', 'www.fides.community'), true)) {
+            $url = home_url((string) wp_parse_url($default, PHP_URL_PATH));
+        }
         $hash = strpos($url, '#');
         if ($hash !== false) {
             $url = substr($url, 0, $hash);
@@ -2004,19 +2089,27 @@ final class Fides_Credential_Design {
 
     /** Trust scheme catalog deep link (?scheme=), as in the listing modal. */
     public static function scheme_url(string $scheme_id): string {
+        $page = get_page_by_path('ecosystem-explorer/trust-scheme-catalog');
+        if (! $page || $page->post_status !== 'publish') {
+            return '';
+        }
         $base = function_exists('fides_credential_catalog_is_local_site') && fides_credential_catalog_is_local_site()
             ? home_url('/trust-schemes/')
-            : (string) get_option('fides_credential_catalog_trust_scheme_catalog_url', 'https://fides.community/ecosystem-explorer/trust-scheme-catalog/');
+            : (string) get_permalink($page);
         return add_query_arg('scheme', rawurlencode($scheme_id), trailingslashit($base));
     }
 
-    /** Organization pilot profile for the record's org:… anchor, '' when that organization is not listed. */
+    /** Organization profile for the record's org:… anchor, '' when that organization is not listed. */
     public static function organization_url(array $item): string {
         $org = trim((string) ($item['orgId'] ?? ''));
-        if (strpos($org, 'org:') !== 0 || ! class_exists('Fides_Organization_Design') || Fides_Organization_Design::find($org) === null) {
+        if (strpos($org, 'org:') !== 0) {
             return '';
         }
-        return Fides_Organization_Design::detail_url($org, Fides_Organization_Design::pilot_detail_base());
+        if (class_exists('Fides_Organization_Design')) {
+            return Fides_Organization_Design::find($org) === null
+                ? '' : Fides_Organization_Design::detail_url($org, Fides_Organization_Design::pilot_detail_base());
+        }
+        return self::listed_in('organization', $org) ? add_query_arg('org', rawurlencode($org), home_url('/organizations/')) : '';
     }
 
     /** Learn article links for overview and detail (current-env Learn base). */
@@ -2249,6 +2342,9 @@ final class Fides_Credential_Design {
                 return $value !== '' && $value !== 'none';
             })));
         }
+        $state['filters']['sector'] = array_values(array_unique(array_map(static function ($code) {
+            return self::LEGACY_SECTORS[ $code ] ?? $code;
+        }, $state['filters']['sector'])));
         return $state;
     }
 
@@ -2307,7 +2403,21 @@ final class Fides_Credential_Design {
             self::taxonomy_codes($item, 'sectors'),
             self::taxonomy_codes($item, 'ecosystems'),
             self::taxonomy_codes($item, 'themes'),
-            array_map('strval', (array) ($item['tags'] ?? array()))
+            array_map('strval', (array) ($item['tags'] ?? array())),
+            // Identifiers, taxonomy labels and attribute names, as the classic listing searched them.
+            array(
+                (string) ($item['nativeIdentifier'] ?? ''),
+                (string) ($item['shortDescription'] ?? ($item['schemaDescription'] ?? '')),
+            ),
+            array_map(static function ($format) {
+                return is_array($format) ? (string) ($format['nativeIdentifier'] ?? '') : '';
+            }, (array) ($item['formats'] ?? array())),
+            self::taxonomy_labels($item, 'sectors'),
+            self::taxonomy_labels($item, 'ecosystems'),
+            self::taxonomy_labels($item, 'themes'),
+            array_map(static function ($attribute) {
+                return is_array($attribute) && is_string($attribute['name'] ?? null) ? $attribute['name'] : '';
+            }, (array) ($item['attributes'] ?? array()))
         ));
         return mb_stripos($haystack, $q) !== false;
     }
@@ -2420,6 +2530,14 @@ final class Fides_Credential_Design {
             }
             if ($sort === 'az') {
                 return $name;
+            }
+            if ($sort === 'issuers') {
+                $diff = count(self::issuers_for((string) $b['id'])) - count(self::issuers_for((string) $a['id']));
+                return $diff !== 0 ? $diff : $name;
+            }
+            if ($sort === 'relyingParties') {
+                $diff = count(self::relying_parties_for((string) $b['id'])) - count(self::relying_parties_for((string) $a['id']));
+                return $diff !== 0 ? $diff : $name;
             }
             if ($sort === 'lastUpdated') {
                 $diff = self::updated_ts($b) - self::updated_ts($a);

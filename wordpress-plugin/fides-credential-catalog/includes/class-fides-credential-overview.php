@@ -40,7 +40,8 @@ final class Fides_Credential_Overview {
         $add   = $add_attr !== '' ? Fides_Credential_Design::form_url(self::local($add_attr)) : Fides_Credential_Design::submit_url();
         $upd   = $upd_attr !== '' ? Fides_Credential_Design::form_url(self::local($upd_attr)) : Fides_Credential_Design::update_form_url();
         $orgs  = Fides_Credential_Design::organization_catalog_url();
-        $learn = Fides_Credential_Design::learn_url();
+        $learn_attr = trim((string) ($atts['learn_url'] ?? ''));
+        $learn = $learn_attr !== '' ? self::local($learn_attr) : Fides_Credential_Design::learn_url();
 
         Fides_Credential_Design::prime_likes(array_map(static function ($item) {
             return (string) $item['id'];
@@ -271,7 +272,9 @@ final class Fides_Credential_Overview {
     <?php if ($add !== '' || $upd !== '') : ?>
       <section class="fides-cx-contribute" aria-labelledby="fides-cx-contribute-title">
         <h2 class="fides-cx-contribute__title" id="fides-cx-contribute-title">Add or update a listing</h2>
-        <p>Help keep the Credential Catalog up to date. You can submit a credential type or suggest changes to an existing listing. You need a FIDES Community account. Submissions are reviewed before publication.</p>
+        <p>The FIDES Credential Catalog aims to provide a clear and up-to-date overview of verifiable credential types. While FIDES Labs BV does not assume responsibility or liability for the completeness, accuracy, or timeliness of the information presented, we have made a best effort to compile a correct and representative overview. The data in this catalog is aggregated from publicly available sources, as well as information published by authorities themselves. Schema owner and authorities can manage and publish their credential types and schema information via a public <a href="<?php echo esc_url(Fides_Credential_Design::CATALOG_REPOSITORY . '/blob/main/README.md'); ?>">GitHub repository</a> or through service endpoints referenced in their DID documents. The FIDES catalog aggregates and presents this data. If a schema owner or authority is not yet able to manage a DID document, they may submit a JSON file directly to the credential catalog GitHub repository.</p>
+        <p>Missing a credential type? Let us know at <a href="mailto:catalog@fides.community">catalog@fides.community</a>.</p>
+        <p>You can submit a credential type or suggest changes to an existing listing. You need a FIDES Community account. Submissions are reviewed before publication.</p>
         <div class="fides-cx-contribute__actions">
           <?php if ($add !== '') : ?><a class="fides-cx-btn fides-cx-btn--outline" href="<?php echo esc_url($add); ?>"><span>Add a credential type</span> <span aria-hidden="true">→</span></a><?php endif; ?>
           <?php if ($upd !== '') : ?><a class="fides-cx-btn fides-cx-btn--outline" href="<?php echo esc_url($upd); ?>"><span>Update a credential type</span> <span aria-hidden="true">→</span></a><?php endif; ?>

@@ -176,10 +176,8 @@
     return `
       <details class="fides-form-section fides-form-accordion fides-cxf-section" id="fides-cxf-section-${key}" data-cxf-section="${key}"${open ? " open" : ""}>
         <summary class="fides-form-accordion-summary fides-cxf-section__summary">
-          <span class="fides-cxf-section__heading">
-            <span class="fides-form-section-title fides-cxf-section__title" id="fides-cxf-section-${key}-title">${escapeHtml(title)}</span>
-            <span class="fides-cxf-section__summary-text">${escapeHtml(summary)}</span>
-          </span>
+          <h2 class="fides-form-section-title fides-cxf-section__title" id="fides-cxf-section-${key}-title">${escapeHtml(title)}</h2>
+          <span class="fides-cxf-section__summary-text">${escapeHtml(summary)}</span>
           <span class="fides-form-accordion-chevron" aria-hidden="true"></span>
         </summary>
         <div class="fides-form-accordion-panel fides-cxf-section__panel">${bodyHtml}</div>

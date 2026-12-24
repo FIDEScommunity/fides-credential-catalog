@@ -73,9 +73,8 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
                         array('label' => $title, 'url' => ''),
                     ), 'fides-cx-crumbs fides-cxf-crumbs')
                     : '';
-                return $crumbs
-                    . '<div class="fides-use-case-card fides-cxf-signin">'
-                    . '<p class="fides-cxf-back"><a href="' . esc_url($overview) . '"><span aria-hidden="true">←</span> ' . esc_html__('Back to Credential types', 'fides-credential-catalog') . '</a></p>'
+                return '<div class="fides-use-case-card fides-cxf-signin">'
+                    . $crumbs
                     . '<h1 class="fides-cxf-intro__title">' . esc_html($title) . '</h1>'
                     . '<p>' . esc_html__('You must be signed in to submit credential catalog changes.', 'fides-credential-catalog') . '</p>'
                     . '<p><a class="fides-credential-form-login-link" href="' . esc_url(self::form_login_url()) . '">' . esc_html__('Sign in to continue', 'fides-credential-catalog') . '</a></p>'
@@ -142,8 +141,8 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
                         ? __('Update credential type', 'fides-credential-catalog')
                         : __('Add a credential type', 'fides-credential-catalog'),
                     'pageLead'                  => $mode === 'update'
-                        ? __('Propose changes to an existing catalog listing. Every change is reviewed before publication.', 'fides-credential-catalog')
-                        : __('Submit a new credential type for review before it appears in the catalog.', 'fides-credential-catalog'),
+                        ? __('Suggest an update to an existing credential type. Help keep information about organizations and services that issue verifiable credentials accurate and up to date. Every change is reviewed before publication.', 'fides-credential-catalog')
+                        : __('Add a verifiable credential type. Your submission helps the community discover who issues trusted credentials and how they can be used across digital wallet ecosystems. Every submission is reviewed before publication.', 'fides-credential-catalog'),
                     'schemaNotes'               => self::schema_notes(),
                 ),
                 $extra
