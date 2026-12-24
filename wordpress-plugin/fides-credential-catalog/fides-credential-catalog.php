@@ -3,7 +3,7 @@
  * Plugin Name: FIDES Credential Catalog
  * Plugin URI: https://github.com/FIDEScommunity/fides-credential-catalog
  * Description: Display an interactive catalog of credentials with search and filters. When the master fides_catalog_ssr_enabled flag (provided by FIDES Community Tools Tiles ≥ 1.6.3) is enabled, the plugin also emits a server-rendered listing fallback, per-deeplink SEO meta tags and a DigitalDocument JSON-LD payload so credential detail URLs become indexable by search engines.
- * Version: 1.7.1
+ * Version: 1.7.2
  * Author: FIDES Community
  * Author URI: https://fides.community
  * License: Apache-2.0
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('FIDES_CREDENTIAL_CATALOG_VERSION', '1.7.1');
+define('FIDES_CREDENTIAL_CATALOG_VERSION', '1.7.2');
 define('FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('FIDES_CREDENTIAL_CATALOG_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('FIDES_CREDENTIAL_CATALOG_DEFAULT_UPDATE_FORM_PATH', '/credentials-update/');
@@ -38,6 +38,41 @@ require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credent
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-overview.php';
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-detail-page.php';
 require_once FIDES_CREDENTIAL_CATALOG_PLUGIN_DIR . 'includes/class-fides-credential-sitemap.php';
+/**
+ * Credential overview, record and forms use the same 1440px frame and white content area as the wallet views.
+ * The theme paints the body blue for its header and limits page content to its content width.
+ */
+function fides_credential_catalog_is_credential_view(string $content): bool {
+    return (class_exists('Fides_Credential_Design') && Fides_Credential_Design::is_pilot_content($content))
+        || has_shortcode($content, 'fides_credential_submit_form')
+        || has_shortcode($content, 'fides_credential_update_form');
+}
+
+add_filter('body_class', static function (array $classes): array {
+    $post = is_singular() ? get_post() : null;
+    if ($post instanceof WP_Post && fides_credential_catalog_is_credential_view((string) $post->post_content)) {
+        $classes[] = 'fides-credential-view';
+    }
+    return $classes;
+});
+
+add_action('wp_head', static function (): void {
+    $post = is_singular() ? get_post() : null;
+    if (! $post instanceof WP_Post || ! fides_credential_catalog_is_credential_view((string) $post->post_content)) {
+        return;
+    }
+    echo '<style id="fides-credential-view">'
+        . 'body.fides-credential-view main#main{display:flow-root;background:var(--theme-palette-color-5,#fff)}'
+        . 'body.fides-credential-view main#main .entry-content>.wp-block-stackable-spacer:first-child{margin-top:0;margin-bottom:0;'
+        . 'background:var(--theme-palette-color-1,#0a6ef3);box-shadow:0 0 0 100vmax var(--theme-palette-color-1,#0a6ef3);clip-path:inset(0 -100vmax)}'
+        . 'body.fides-credential-view .entry-content>:is(.fides-ds.fides-cx,.fides-credential-submission-root)'
+        . '{max-width:none!important;width:auto!important;margin-inline:0!important}'
+        // The sign-in card stays a narrow card, with the 20px page gutter on phones.
+        . 'body.fides-credential-view .entry-content>.fides-use-case-card.fides-cxf-signin'
+        . '{width:calc(100% - 40px)!important;max-width:40rem!important;margin-inline:auto!important}'
+        . "</style>\n";
+}, 100);
+
 Fides_Credential_Catalog_SSR::bootstrap();
 Fides_Credential_Catalog_Submission_Adapter::bootstrap();
 Fides_Credential_Catalog_Submission_Forms::bootstrap();

@@ -2,13 +2,16 @@
 Contributors: fidescommunity
 Requires at least: 5.0
 Tested up to: 6.7
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: Apache-2.0
 License URI: https://www.apache.org/licenses/LICENSE-2.0
 
 Interactive credential catalog with search, filters, and optional SSR/SEO via fides-community-tools-tiles.
 
 == Changelog ==
+
+= 1.7.2 =
+* Credential overview, record and forms use the same 1440px frame and white content area as the wallet, organization and use case views.
 
 = 1.7.1 =
 * Sort by issuers and relying parties, personal wallets on the record page and the Yivi ecosystem filter are back.
