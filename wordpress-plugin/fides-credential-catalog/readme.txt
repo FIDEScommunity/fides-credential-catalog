@@ -2,13 +2,16 @@
 Contributors: fidescommunity
 Requires at least: 5.0
 Tested up to: 6.7
-Stable tag: 1.7.2
+Stable tag: 1.7.3
 License: Apache-2.0
 License URI: https://www.apache.org/licenses/LICENSE-2.0
 
 Interactive credential catalog with search, filters, and optional SSR/SEO via fides-community-tools-tiles.
 
 == Changelog ==
+
+= 1.7.3 =
+* Learn more no longer follows the old /topics/credentials/ destination. It uses the current Learn page about credentials.
 
 = 1.7.2 =
 * Credential overview, record and forms use the same 1440px frame and white content area as the wallet, organization and use case views.

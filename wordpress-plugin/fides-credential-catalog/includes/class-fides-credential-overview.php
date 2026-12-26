@@ -41,6 +41,10 @@ final class Fides_Credential_Overview {
         $upd   = $upd_attr !== '' ? Fides_Credential_Design::form_url(self::local($upd_attr)) : Fides_Credential_Design::update_form_url();
         $orgs  = Fides_Credential_Design::organization_catalog_url();
         $learn_attr = trim((string) ($atts['learn_url'] ?? ''));
+        // The old topics page is no longer the Learn destination for this catalog.
+        if ($learn_attr !== '' && preg_match('#/topics/credentials/?$#', $learn_attr)) {
+            $learn_attr = '';
+        }
         $learn = $learn_attr !== '' ? self::local($learn_attr) : Fides_Credential_Design::learn_url();
 
         Fides_Credential_Design::prime_likes(array_map(static function ($item) {
