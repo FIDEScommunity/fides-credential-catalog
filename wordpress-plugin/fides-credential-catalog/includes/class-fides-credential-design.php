@@ -77,7 +77,7 @@ final class Fides_Credential_Design {
     );
 
     private const LEARN_LINKS = array(
-        array('What is a credential?', '/learn/topics/the-big-picture/what-is-a-credential/'),
+        array('What is a credential?', '/learn/topics/the-big-picture/what-is-a-credential/#what-is-a-credential-type'),
         array('How do credentials connect?', '/learn/topics/the-big-picture/how-credentials-connect/'),
         array('What should a service check when receiving a credential?', '/learn/topics/for-businesses/what-should-a-service-check-when-receiving-a-credential/'),
     );
@@ -2116,8 +2116,15 @@ final class Fides_Credential_Design {
     public static function learn_links(): array {
         $out = array();
         foreach (self::LEARN_LINKS as $link) {
-            $url = class_exists('Fides_DS_Site_Shell') ? Fides_DS_Site_Shell::url($link[1]) : home_url($link[1]);
-            $out[] = array($link[0], $url);
+            $fragment = '';
+            $path     = $link[1];
+            $hash     = strpos($path, '#');
+            if ($hash !== false) {
+                $fragment = substr($path, $hash);
+                $path     = substr($path, 0, $hash);
+            }
+            $url = class_exists('Fides_DS_Site_Shell') ? Fides_DS_Site_Shell::url($path) : home_url($path);
+            $out[] = array($link[0], $url . $fragment);
         }
         return $out;
     }

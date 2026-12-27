@@ -2,13 +2,16 @@
 Contributors: fidescommunity
 Requires at least: 5.0
 Tested up to: 6.7
-Stable tag: 1.7.3
+Stable tag: 1.7.4
 License: Apache-2.0
 License URI: https://www.apache.org/licenses/LICENSE-2.0
 
 Interactive credential catalog with search, filters, and optional SSR/SEO via fides-community-tools-tiles.
 
 == Changelog ==
+
+= 1.7.4 =
+* Learn more keeps the credential-type anchor on the current Learn page about credentials.
 
 = 1.7.3 =
 * Learn more no longer follows the old /topics/credentials/ destination. It uses the current Learn page about credentials.
