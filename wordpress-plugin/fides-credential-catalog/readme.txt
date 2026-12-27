@@ -2,13 +2,16 @@
 Contributors: fidescommunity
 Requires at least: 5.0
 Tested up to: 6.7
-Stable tag: 1.7.4
+Stable tag: 1.7.5
 License: Apache-2.0
 License URI: https://www.apache.org/licenses/LICENSE-2.0
 
 Interactive credential catalog with search, filters, and optional SSR/SEO via fides-community-tools-tiles.
 
 == Changelog ==
+
+= 1.7.5 =
+* The overview hides its generated Add or update card when the page has [fides_catalog_contribute catalog="credential-types"]. The TS11 note is unchanged.
 
 = 1.7.4 =
 * Learn more keeps the credential-type anchor on the current Learn page about credentials.

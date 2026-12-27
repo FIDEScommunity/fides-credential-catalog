@@ -40,6 +40,23 @@ final class Fides_Credential_Overview {
         $add   = $add_attr !== '' ? Fides_Credential_Design::form_url(self::local($add_attr)) : Fides_Credential_Design::submit_url();
         $upd   = $upd_attr !== '' ? Fides_Credential_Design::form_url(self::local($upd_attr)) : Fides_Credential_Design::update_form_url();
         $orgs  = Fides_Credential_Design::organization_catalog_url();
+        if (class_exists('Fides_Catalog_Closing')) {
+            Fides_Catalog_Closing::register('credential-types', array(
+                'title'       => 'Add or update a listing',
+                'about_title' => 'About this catalog',
+            ));
+            $closing_actions = array();
+            if ($add !== '') {
+                $closing_actions[] = array('url' => $add, 'label' => 'Add a credential type');
+            }
+            if ($upd !== '') {
+                $closing_actions[] = array('url' => $upd, 'label' => 'Update a credential type');
+            }
+            if ($orgs !== '') {
+                $closing_actions[] = array('url' => $orgs, 'label' => 'Organizations catalog');
+            }
+            Fides_Catalog_Closing::set_actions('credential-types', $closing_actions);
+        }
         $learn_attr = trim((string) ($atts['learn_url'] ?? ''));
         // The old topics page is no longer the Learn destination for this catalog.
         if ($learn_attr !== '' && preg_match('#/topics/credentials/?$#', $learn_attr)) {
@@ -273,7 +290,7 @@ final class Fides_Credential_Overview {
 
     <?php echo self::learn_block(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 
-    <?php if ($add !== '' || $upd !== '') : ?>
+    <?php if (($add !== '' || $upd !== '') && ! (class_exists('Fides_Catalog_Closing') && Fides_Catalog_Closing::replaces('contribute', 'credential-types'))) : ?>
       <section class="fides-cx-contribute" aria-labelledby="fides-cx-contribute-title">
         <h2 class="fides-cx-contribute__title" id="fides-cx-contribute-title">Add or update a listing</h2>
         <p>The FIDES Credential Catalog aims to provide a clear and up-to-date overview of verifiable credential types. While FIDES Labs BV does not assume responsibility or liability for the completeness, accuracy, or timeliness of the information presented, we have made a best effort to compile a correct and representative overview. The data in this catalog is aggregated from publicly available sources, as well as information published by authorities themselves. Schema owner and authorities can manage and publish their credential types and schema information via a public <a href="<?php echo esc_url(Fides_Credential_Design::CATALOG_REPOSITORY . '/blob/main/README.md'); ?>">GitHub repository</a> or through service endpoints referenced in their DID documents. The FIDES catalog aggregates and presents this data. If a schema owner or authority is not yet able to manage a DID document, they may submit a JSON file directly to the credential catalog GitHub repository.</p>
