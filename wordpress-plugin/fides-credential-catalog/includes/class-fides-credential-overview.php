@@ -47,10 +47,10 @@ final class Fides_Credential_Overview {
             ));
             $closing_actions = array();
             if ($add !== '') {
-                $closing_actions[] = array('url' => $add, 'label' => 'Add a credential type');
+                $closing_actions[] = array('url' => $add, 'label' => 'Add a credential type', 'form' => '1');
             }
             if ($upd !== '') {
-                $closing_actions[] = array('url' => $upd, 'label' => 'Update a credential type');
+                $closing_actions[] = array('url' => $upd, 'label' => 'Update a credential type', 'form' => '1');
             }
             if ($orgs !== '') {
                 $closing_actions[] = array('url' => $orgs, 'label' => 'Organizations catalog');
@@ -296,9 +296,10 @@ final class Fides_Credential_Overview {
         <p>The FIDES Credential Catalog aims to provide a clear and up-to-date overview of verifiable credential types. While FIDES Labs BV does not assume responsibility or liability for the completeness, accuracy, or timeliness of the information presented, we have made a best effort to compile a correct and representative overview. The data in this catalog is aggregated from publicly available sources, as well as information published by authorities themselves. Schema owner and authorities can manage and publish their credential types and schema information via a public <a href="<?php echo esc_url(Fides_Credential_Design::CATALOG_REPOSITORY . '/blob/main/README.md'); ?>">GitHub repository</a> or through service endpoints referenced in their DID documents. The FIDES catalog aggregates and presents this data. If a schema owner or authority is not yet able to manage a DID document, they may submit a JSON file directly to the credential catalog GitHub repository.</p>
         <p>Missing a credential type? Let us know at <a href="mailto:catalog@fides.community">catalog@fides.community</a>.</p>
         <p>You can submit a credential type or suggest changes to an existing listing. You need a FIDES Community account. Submissions are reviewed before publication.</p>
+        <?php if ($add !== '' || $upd !== '') : ?><p class="fides-cx-contribute__note fides-cx-narrow-only">To add or update a listing, please use a desktop or laptop.</p><?php endif; ?>
         <div class="fides-cx-contribute__actions">
-          <?php if ($add !== '') : ?><a class="fides-cx-btn fides-cx-btn--outline" href="<?php echo esc_url($add); ?>"><span>Add a credential type</span> <span aria-hidden="true">→</span></a><?php endif; ?>
-          <?php if ($upd !== '') : ?><a class="fides-cx-btn fides-cx-btn--outline" href="<?php echo esc_url($upd); ?>"><span>Update a credential type</span> <span aria-hidden="true">→</span></a><?php endif; ?>
+          <?php if ($add !== '') : ?><a class="fides-cx-btn fides-cx-btn--outline fides-cx-wide-only" href="<?php echo esc_url($add); ?>"><span>Add a credential type</span> <span aria-hidden="true">→</span></a><?php endif; ?>
+          <?php if ($upd !== '') : ?><a class="fides-cx-btn fides-cx-btn--outline fides-cx-wide-only" href="<?php echo esc_url($upd); ?>"><span>Update a credential type</span> <span aria-hidden="true">→</span></a><?php endif; ?>
           <?php if ($orgs !== '') : ?><a class="fides-cx-btn fides-cx-btn--outline" href="<?php echo esc_url($orgs); ?>"><span>Organizations catalog</span> <span aria-hidden="true">→</span></a><?php endif; ?>
         </div>
       </section>
