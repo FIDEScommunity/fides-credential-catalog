@@ -56,30 +56,22 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
                 ) . '</p></div>';
             }
             if (! is_user_logged_in()) {
-                wp_enqueue_style('fides-credential-form');
-                $overview = class_exists('Fides_Credential_Design')
-                    ? Fides_Credential_Design::listing_url()
-                    : home_url('/fides-design-pilot/credentials/');
-                $explorer = class_exists('Fides_DS_Site_Shell')
-                    ? Fides_DS_Site_Shell::url('/ecosystem-explorer/')
-                    : home_url('/ecosystem-explorer/');
-                $title    = $mode === 'update'
+                $title = $mode === 'update'
                     ? __('Update credential type', 'fides-credential-catalog')
                     : __('Add a credential type', 'fides-credential-catalog');
-                $crumbs   = class_exists('Fides_DS_Page_Header')
-                    ? Fides_DS_Page_Header::crumbs(array(
-                        array('label' => 'Ecosystem Explorer', 'url' => $explorer),
-                        array('label' => 'Credential types', 'url' => $overview),
-                        array('label' => $title, 'url' => ''),
-                    ), 'fides-cx-crumbs fides-cxf-crumbs')
-                    : '';
-                return '<div class="fides-use-case-card fides-cxf-signin">'
-                    . $crumbs
-                    . '<h1 class="fides-cxf-intro__title">' . esc_html($title) . '</h1>'
-                    . '<p>' . esc_html__('You must be signed in to submit credential catalog changes.', 'fides-credential-catalog') . '</p>'
-                    . '<p><a class="fides-credential-form-login-link" href="' . esc_url(self::form_login_url()) . '">' . esc_html__('Sign in to continue', 'fides-credential-catalog') . '</a></p>'
-                    . '<p><a class="fides-cxf-cancel" href="' . esc_url($overview) . '">' . esc_html__('Cancel', 'fides-credential-catalog') . '</a></p>'
-                    . '</div>';
+                $account = $mode === 'update'
+                    ? __('You need a FIDES Community account to suggest a credential type update.', 'fides-credential-catalog')
+                    : __('You need a FIDES Community account to submit a credential type.', 'fides-credential-catalog');
+                if (class_exists('Fides_CX_Shell')) {
+                    return Fides_CX_Shell::signin_notice(array(
+                        'title'     => $title,
+                        'account'   => $account,
+                        'login_url' => self::form_login_url(),
+                        'narrow'    => __('Adding and updating a credential type works on a larger screen (tablet in landscape, laptop or desktop). Open this page on a wider screen to continue.', 'fides-credential-catalog'),
+                    ));
+                }
+                wp_enqueue_style('fides-credential-form');
+                return '<div class="fides-use-case-card fides-cxf-signin"><h1>' . esc_html($title) . '</h1><p>' . esc_html($account) . '</p><p><a class="fides-credential-form-login-link" href="' . esc_url(self::form_login_url()) . '">' . esc_html__('Sign in to continue', 'fides-credential-catalog') . '</a></p></div>';
             }
             $preselect = (string) ($extra['preselectCredentialId'] ?? '');
             if ($mode === 'update' && $preselect !== '' && class_exists('Fides_Catalog_Org_Tier')) {
