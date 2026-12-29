@@ -86,6 +86,20 @@
     yivi: "Yivi",
     vlei: "vLEI",
     verana: "Verana",
+    vct: "VCT",
+    docType: "docType",
+    type: "Type",
+    schema_said: "Schema SAID",
+    other: "Other",
+    public_sector: "Public Sector",
+    supply_chain: "Supply Chain",
+    person_identity: "Person identity",
+    organizational_identity: "Organizational identity",
+    compliance_reporting: "Compliance & reporting",
+    trade_documents: "Trade documents",
+    digital_product_passports: "Digital product passports",
+    dataspaces: "Data spaces",
+    agentic_ai: "Agentic AI",
   };
 
   const escapeHtml = (value) =>
@@ -131,64 +145,144 @@
       .join("");
   }
 
+  const overviewUrl = String(config.overviewUrl || config.backHref || "").trim();
+  const explorerUrl = String(config.explorerUrl || "").trim();
+  const pageTitle = String(config.pageTitle || (mode === "update" ? "Update credential type" : "Add a credential type")).trim();
+  const pageLead = String(config.pageLead || (mode === "update"
+    ? "Propose changes to an existing catalog listing. Every change is reviewed before publication."
+    : "Submit a new credential type for review before it appears in the catalog.")).trim();
+  const backHref = String(config.backHref || overviewUrl).trim();
+  const backLabel = "Back to Credential types";
+  const contactHtml = contactEmail
+    ? `<div class="fides-form-row">
+        <label for="fides-credential-contact">Contact email *</label>
+        <p class="fides-help">Taken from your account for review purposes. It will not be published.</p>
+        <input id="fides-credential-contact" class="fides-input-locked" type="email" value="${escapeHtml(contactEmail)}"
+          readonly aria-readonly="true" tabindex="-1" />
+      </div>`
+    : `<p class="fides-form-message is-error">Your WordPress profile must have a valid email address before you can submit.</p>`;
+  const crumbsHtml = explorerUrl && overviewUrl
+    ? `<nav class="fides-ph__crumbs fides-cxf-crumbs" aria-label="Breadcrumb"><ol><li><a href="${escapeHtml(explorerUrl)}">Ecosystem Explorer</a></li><li><a href="${escapeHtml(overviewUrl)}">Credential types</a></li><li><span aria-current="page">${escapeHtml(pageTitle)}</span></li></ol></nav>`
+    : "";
+  const NAV = [
+    ["overview", "Overview"],
+    ["authority", "Authority and schema"],
+    ["ts11", "TS11 Schema metadata"],
+    ["classification", "Classification"],
+    ["relationships", "Relationships"],
+  ];
+
+  function formSection(key, title, summary, bodyHtml, open) {
+    return `
+      <details class="fides-form-section fides-form-accordion fides-cxf-section" id="fides-cxf-section-${key}" data-cxf-section="${key}"${open ? " open" : ""}>
+        <summary class="fides-form-accordion-summary fides-cxf-section__summary">
+          <h2 class="fides-form-section-title fides-cxf-section__title" id="fides-cxf-section-${key}-title">${escapeHtml(title)}</h2>
+          <span class="fides-cxf-section__summary-text">${escapeHtml(summary)}</span>
+          <span class="fides-form-accordion-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="fides-form-accordion-panel fides-cxf-section__panel">${bodyHtml}</div>
+      </details>`;
+  }
+
+  const pickerHtml = `
+    <div class="fides-linked-field fides-lookup-field" id="fides-credential-primary-lookup">
+      <label for="fides-credential-primary-search">${mode === "update" ? "Find credential" : "Organization"} *</label>
+      <p class="fides-help">${mode === "update" ? "Search by credential name or stable credential ID." : "Start typing the organization name or ID."}</p>
+      <input id="fides-credential-primary-search" type="search" autocomplete="off"
+        placeholder="${mode === "update" ? "Start typing credential name or ID…" : "Start typing organization name…"}" />
+      <p class="fides-lookup-hint" hidden></p>
+      <ul class="fides-lookup-results" role="listbox" aria-label="Search results"></ul>
+    </div>
+    <div id="fides-credential-selection" class="fides-update-banner-row fides-cxf-editing" hidden>
+      <div class="fides-update-banner">
+        <span class="fides-update-banner-label">${mode === "update" ? "Editing" : "Organization"}</span>
+        <strong id="fides-credential-selection-label"></strong>
+      </div>
+      <div class="fides-cxf-editing__actions">
+        <button type="button" class="fides-secondary-btn" id="fides-credential-change">Choose different</button>
+      </div>
+    </div>`;
+
+  const coreFieldsHtml = `
+    <div id="fides-credential-fields" class="fides-form-section-body fides-credential-fields" hidden>
+      <div class="fides-form-row">
+        <label for="fides-credential-display-name">Display name *</label>
+        <p class="fides-help">The clear, human-readable catalog name. The stable credential key is generated automatically from this name.</p>
+        <input id="fides-credential-display-name" required maxlength="200" placeholder="Name shown in the catalog" />
+      </div>
+      <input id="fides-credential-key" type="hidden" />
+      <input id="fides-credential-id" type="hidden" />
+      <input id="fides-credential-slug" type="hidden" />
+      <div class="fides-form-row">
+        <label for="fides-credential-description">Short description</label>
+        <p class="fides-help">The authored catalog description. Leave it unchanged to keep the published text. An empty field is left out of the proposal, so it does not erase text that only comes from the schema file. Clearing text that is stored here is reviewed as a removal.</p>
+        <textarea id="fides-credential-description" rows="4" maxlength="2000"></textarea>
+        <p class="fides-help" id="fides-credential-description-source" hidden></p>
+        <div class="fides-field-meta">
+          <p class="fides-description-counter" id="fides-credential-description-counter" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>`;
+
+  root.classList.add("fides-cxf", `fides-cxf--${mode}`);
   root.innerHTML = `
-    <section class="fides-use-case-card">
+    <div class="fides-cxf-small" role="note">
+      <h1 class="fides-cxf-small__title">${escapeHtml(pageTitle)}</h1>
+      <p>Adding and updating a credential type works on a larger screen (tablet in landscape, laptop or desktop). Open this page on a wider screen to continue.</p>
+      ${backHref ? `<p><a href="${escapeHtml(backHref)}">${escapeHtml(backLabel)}</a></p>` : ""}
+    </div>
+    <div class="fides-cxf-page">
+      <div class="fides-cxf-top">
+        ${backHref ? `<p class="fides-cxf-back"><a href="${escapeHtml(backHref)}">${escapeHtml(backLabel)}</a></p>` : ""}
+        ${crumbsHtml}
+      </div>
+      <header class="fides-cxf-intro">
+        <h1 class="fides-cxf-intro__title">${escapeHtml(pageTitle)}</h1>
+        <p class="fides-cxf-intro__lead">${escapeHtml(pageLead)}</p>
+      </header>
+      <section id="fides-cxf-done" class="fides-cxf-done" tabindex="-1" aria-labelledby="fides-cxf-done-title" hidden>
+        <span class="fides-cxf-done__icon" aria-hidden="true">&#10003;</span>
+        <h1 class="fides-cxf-done__title" id="fides-cxf-done-title"></h1>
+        <p class="fides-cxf-done__text" id="fides-cxf-done-text"></p>
+        <div class="fides-cxf-done__actions">
+          ${overviewUrl ? `<a class="fides-cxf-done__primary" id="fides-cxf-done-overview" href="${escapeHtml(overviewUrl)}">Back to Credential types</a>` : ""}
+          <button type="button" class="fides-cxf-cancel" id="fides-cxf-done-again">${mode === "update" ? "Update another credential type" : "Add another credential type"}</button>
+        </div>
+      </section>
       <form id="fides-credential-form" class="fides-use-case-form fides-credential-form" novalidate>
-        <section class="fides-form-section fides-form-section-first" aria-labelledby="fides-credential-form-title">
-          <h3 id="fides-credential-form-title" class="fides-form-section-title">${mode === "update" ? "Suggest a credential update" : "Submit a credential"}</h3>
-          <p class="fides-form-section-intro">${mode === "update"
-            ? "Find the credential you want to update. You can review its current catalog information before submitting your proposal."
-            : "First select the organization responsible for this credential. You can then add the credential details."}</p>
-
-          <div class="fides-form-section-body fides-credential-picker-body">
-            <div class="fides-linked-field fides-lookup-field" id="fides-credential-primary-lookup">
-              <label for="fides-credential-primary-search">${mode === "update" ? "Find credential" : "Organization"} *</label>
-              <p class="fides-help">${mode === "update" ? "Search by credential name or stable credential ID." : "Start typing the organization name or ID."}</p>
-              <input id="fides-credential-primary-search" type="search" autocomplete="off"
-                placeholder="${mode === "update" ? "Start typing credential name or ID…" : "Start typing organization name…"}" />
-              <p class="fides-lookup-hint" hidden></p>
-              <ul class="fides-lookup-results" role="listbox" aria-label="Search results"></ul>
-            </div>
-            <div id="fides-credential-selection" class="fides-update-banner-row" hidden>
-              <div class="fides-update-banner">
-                <span>${mode === "update" ? "Updating:" : "Organization:"}</span>
-                <strong id="fides-credential-selection-label"></strong>
-              </div>
-              <button type="button" class="fides-secondary-btn" id="fides-credential-change">Choose different</button>
-            </div>
-          </div>
-
-          <div id="fides-credential-fields" class="fides-form-section-body fides-credential-fields" hidden>
-            <div class="fides-form-row">
-              <label for="fides-credential-display-name">Display name *</label>
-              <p class="fides-help">The clear, human-readable catalog name. The stable credential key is generated automatically from this name.</p>
-              <input id="fides-credential-display-name" required maxlength="200" placeholder="Name shown in the catalog" />
-            </div>
-            <input id="fides-credential-key" type="hidden" />
-            <input id="fides-credential-id" type="hidden" />
-            <input id="fides-credential-slug" type="hidden" />
-            <div class="fides-form-row">
-              <label for="fides-credential-description">Short description</label>
-              <p class="fides-help">Briefly explain what this credential represents and where it is used.</p>
-              <textarea id="fides-credential-description" rows="4" maxlength="2000"></textarea>
-              <div class="fides-field-meta">
-                <p class="fides-description-counter" id="fides-credential-description-counter" aria-live="polite"></p>
-              </div>
-            </div>
-            <div class="fides-form-row">
-              <label for="fides-credential-contact">Contact email</label>
-              <p class="fides-help">Taken from your account for review purposes. It will not be published.</p>
-              <input id="fides-credential-contact" class="fides-input-locked" type="email" value="${escapeHtml(contactEmail)}"
-                readonly aria-readonly="true" tabindex="-1" />
-            </div>
-          </div>
-        </section>
-
-        <div id="fides-credential-additional-sections" class="fides-credential-additional-sections" hidden>
-          <section class="fides-form-section" aria-labelledby="fides-credential-authority-title">
-            <h3 id="fides-credential-authority-title" class="fides-form-section-title">Authority and schema</h3>
-            <p class="fides-form-section-intro">Describe the authority, credential format, native identifier, and schema.</p>
-            <div class="fides-form-section-body">
+        ${
+          mode === "update"
+            ? `<div id="fides-credential-update-picker" class="fides-cxf-picker fides-org-update-picker-body">
+          <h2 class="fides-cxf-picker__title">Find a credential type</h2>
+          <p class="fides-form-section-intro">Find the credential you want to update. You can review its current catalog information before submitting your proposal.</p>
+          ${pickerHtml}
+        </div>`
+            : ""
+        }
+        <div class="fides-cxf-layout">
+          <nav class="fides-cxf-nav" aria-label="Form sections">
+            <ul>
+              ${NAV.map(([key, label]) => `<li${key === "overview" ? "" : " data-cxf-optional"}><a href="#fides-cxf-section-${key}" class="fides-cxf-nav__link" data-cxf-nav="${key}">${escapeHtml(label)}</a></li>`).join("")}
+            </ul>
+          </nav>
+          <div class="fides-cxf-main">
+            <section class="fides-form-section fides-cxf-section fides-cxf-section--static" id="fides-cxf-section-overview" data-cxf-section="overview" aria-labelledby="fides-cxf-section-overview-title">
+              <h2 class="fides-form-section-title fides-cxf-section__title fides-cxf-overview__title" id="fides-cxf-section-overview-title" tabindex="-1">Overview</h2>
+              <p class="fides-cxf-required">Fields marked * are required.</p>
+              ${
+                mode === "update"
+                  ? coreFieldsHtml
+                  : `<p class="fides-form-section-intro">First select the organization responsible for this credential. You can then add the credential details.</p>
+              <div class="fides-form-section-body fides-credential-picker-body">${pickerHtml}</div>
+              ${coreFieldsHtml}`
+              }
+            </section>
+            <div id="fides-credential-additional-sections" class="fides-credential-additional-sections fides-credential-optional-sections" hidden>
+            ${formSection(
+              "authority",
+              "Authority and schema",
+              "Authority, format, native identifier, and schema",
+              `<div class="fides-form-section-body">
               <div class="fides-form-grid fides-form-grid-pair">
                 <div class="fides-form-row">
                   <label for="fides-credential-authority-name">Authority name *</label>
@@ -246,15 +340,16 @@
                 <p class="fides-help">The version assigned to this credential definition or schema. Prefer SemVer (e.g. 1.0.0) for TS11.</p>
                 <input id="fides-credential-version" required maxlength="80" placeholder="1.0.0" />
               </div>
-            </div>
-          </section>
-
-          <section class="fides-form-section" aria-labelledby="fides-credential-ts11-title">
-            <h3 id="fides-credential-ts11-title" class="fides-form-section-title">TS11 Schema metadata</h3>
-            <p class="fides-form-section-intro">Optional ARF TS11 fields for the machine-readable SchemaMeta projection. Leave blank when unknown; missing values lower conformance rather than blocking publication.</p>
-            <div class="fides-form-section-body">
+            </div>`,
+              true
+            )}
+            ${formSection(
+              "ts11",
+              "TS11 Schema metadata",
+              "Optional ARF TS11 fields for SchemaMeta",
+              `<div class="fides-form-section-body">
               <div class="fides-form-subsection">
-                <h4 class="fides-form-subsection-title">Assurance and binding</h4>
+                <h3 class="fides-form-subsection-title">Assurance and binding</h3>
                 <div class="fides-form-grid fides-form-grid-pair">
                   <div class="fides-form-row">
                     <label for="fides-credential-attestation-los">Attestation level of assurance</label>
@@ -269,7 +364,7 @@
                 </div>
               </div>
               <div class="fides-form-subsection">
-                <h4 class="fides-form-subsection-title">Attestation Rulebook</h4>
+                <h3 class="fides-form-subsection-title">Attestation Rulebook</h3>
                 <div class="fides-form-grid fides-form-grid-pair">
                   <div class="fides-form-row">
                     <label for="fides-credential-rulebook-url">Rulebook URL</label>
@@ -286,20 +381,20 @@
               <div class="fides-form-subsection">
                 <div class="fides-repeatable-heading">
                   <div>
-                    <h4 class="fides-form-subsection-title">Trusted Authorities</h4>
+                    <h3 class="fides-form-subsection-title">Trusted Authorities</h3>
                     <p class="fides-help">Trust registries a verifier can use (treg: ids from the FIDES trust scheme catalog). Only add factual anchors.</p>
                   </div>
                   <button type="button" class="fides-secondary-btn" id="fides-credential-add-trusted-authority">Add trusted authority</button>
                 </div>
                 <div id="fides-credential-trusted-authorities" class="fides-repeatable-list"></div>
               </div>
-            </div>
-          </section>
-
-          <section class="fides-form-section" aria-labelledby="fides-credential-classification-title">
-            <h3 id="fides-credential-classification-title" class="fides-form-section-title">Classification</h3>
-            <p class="fides-form-section-intro">Classify the credential so people can find it by sector, ecosystem, theme, and category.</p>
-            <div class="fides-form-section-body">
+            </div>`
+            )}
+            ${formSection(
+              "classification",
+              "Classification",
+              "Sector, ecosystem, theme, category, and tags",
+              `<div class="fides-form-section-body">
               <div class="fides-form-row fides-checkbox-field" id="fides-credential-sectors-row">
                 <span class="fides-form-label" id="fides-credential-sectors-label">Sectors *</span>
                 <p class="fides-help">Select only the sectors that directly apply. Keep the selection as narrow as possible.</p>
@@ -327,54 +422,52 @@
                   <input id="fides-credential-tags" maxlength="500" placeholder="identity, public sector" />
                 </div>
               </div>
-            </div>
-          </section>
-
-          <details class="fides-form-section fides-form-accordion">
-            <summary class="fides-form-accordion-summary">
-              <span class="fides-form-accordion-heading">
-                <span class="fides-form-section-title">Relationships</span>
-                <span class="fides-form-accordion-badge">Optional</span>
-              </span>
-              <span class="fides-form-accordion-chevron" aria-hidden="true"></span>
-            </summary>
-            <div class="fides-form-accordion-panel">
-              <p class="fides-form-section-intro">Link credentials this credential extends and add the vocabularies it uses.</p>
-              <div class="fides-form-section-body">
-                <div class="fides-form-row fides-reference-picker" id="fides-credential-extends-picker">
-                  <label for="fides-credential-extends-search">Extends</label>
-                  <p class="fides-help">Search and select credentials extended by this credential.</p>
-                  <input id="fides-credential-extends-search" type="search" autocomplete="off" placeholder="Start typing credential name or ID…" />
-                  <p class="fides-lookup-hint" hidden></p>
-                  <ul class="fides-lookup-results" role="listbox" aria-label="Credential search results"></ul>
-                  <div id="fides-credential-extends-chips" class="fides-reference-chips"></div>
-                </div>
-                <div class="fides-form-row">
-                  <div class="fides-repeatable-heading">
-                    <div>
-                      <label>Vocabularies</label>
-                      <p class="fides-help">Add a vocabulary name and URL, with optional authority details.</p>
-                    </div>
-                    <button type="button" class="fides-secondary-btn" id="fides-credential-add-vocabulary">Add vocabulary</button>
+            </div>`,
+              true
+            )}
+            ${formSection(
+              "relationships",
+              "Relationships",
+              "Extends and vocabularies",
+              `<p class="fides-form-section-intro">Link credentials this credential extends and add the vocabularies it uses.</p>
+            <div class="fides-form-section-body">
+              <div class="fides-form-row fides-reference-picker" id="fides-credential-extends-picker">
+                <label for="fides-credential-extends-search">Extends</label>
+                <p class="fides-help">Search and select credentials extended by this credential.</p>
+                <input id="fides-credential-extends-search" type="search" autocomplete="off" placeholder="Start typing credential name or ID…" />
+                <p class="fides-lookup-hint" hidden></p>
+                <ul class="fides-lookup-results" role="listbox" aria-label="Credential search results"></ul>
+                <div id="fides-credential-extends-chips" class="fides-reference-chips"></div>
+              </div>
+              <div class="fides-form-row">
+                <div class="fides-repeatable-heading">
+                  <div>
+                    <label>Vocabularies</label>
+                    <p class="fides-help">Add a vocabulary name and URL, with optional authority details.</p>
                   </div>
-                  <div id="fides-credential-vocabularies" class="fides-repeatable-list"></div>
+                  <button type="button" class="fides-secondary-btn" id="fides-credential-add-vocabulary">Add vocabulary</button>
                 </div>
+                <div id="fides-credential-vocabularies" class="fides-repeatable-list"></div>
+              </div>
+            </div>`
+            )}
+            </div>
+
+            <div id="fides-credential-submit-block" class="fides-org-submit-block fides-cxf-submit" hidden>
+              ${contactHtml}
+              <div class="fides-consent">
+                <label><input type="checkbox" id="fides-credential-consent" required /> I confirm this information may be published *</label>
+              </div>
+              <div class="fides-form-actions fides-cxf-actions">
+                ${backHref ? `<a class="fides-cxf-cancel" href="${escapeHtml(backHref)}">Cancel</a>` : ""}
+                <button type="submit">${mode === "update" ? "Submit update proposal" : "Submit credential"}</button>
               </div>
             </div>
-          </details>
-        </div>
-
-        <div id="fides-credential-submit-block" class="fides-org-submit-block" hidden>
-          <div class="fides-consent">
-            <label><input type="checkbox" id="fides-credential-consent" required /> I confirm this information may be published *</label>
-          </div>
-          <div class="fides-form-actions">
-            <button type="submit">${mode === "update" ? "Submit update proposal" : "Submit credential"}</button>
+            <p id="fides-credential-message" class="fides-form-message" aria-live="polite"></p>
           </div>
         </div>
-        <p id="fides-credential-message" class="fides-form-message" aria-live="polite"></p>
       </form>
-    </section>`;
+    </div>`;
 
   const form = root.querySelector("#fides-credential-form");
   const fields = root.querySelector("#fides-credential-fields");
@@ -731,6 +824,23 @@
     additionalSections.hidden = false;
     submitBlock.hidden = false;
     selectionLabel.textContent = label;
+    root.classList.add("fides-cxf--revealed");
+  }
+
+  function showDone() {
+    const doneEl = root.querySelector("#fides-cxf-done");
+    const intro = root.querySelector(".fides-cxf-intro");
+    if (!doneEl) return;
+    doneEl.querySelector("#fides-cxf-done-title").textContent =
+      mode === "update" ? "Update received" : "Listing received";
+    doneEl.querySelector("#fides-cxf-done-text").textContent =
+      mode === "update"
+        ? "Your update proposal was received. It will be reviewed before publication."
+        : "Your submission was received. It will be reviewed before publication.";
+    doneEl.hidden = false;
+    if (intro) intro.hidden = true;
+    form.hidden = true;
+    doneEl.focus();
   }
 
   function fill(payload) {
@@ -741,6 +851,14 @@
     displayName.value = payload.displayName || "";
     credentialSlug.value = payload.slug || slugify(displayName.value);
     description.value = payload.shortDescription || "";
+    const sourceNote = root.querySelector("#fides-credential-description-source");
+    const schemaText = !description.value && config.schemaNotes ? String(config.schemaNotes[String(payload.id || "")] || "") : "";
+    if (sourceNote) {
+      sourceNote.hidden = schemaText === "";
+      sourceNote.textContent = schemaText === ""
+        ? ""
+        : `Shown on the detail page, from the schema file: ${schemaText} This is not the authored short description. Leaving this field empty keeps that text.`;
+    }
     authorityName.value = payload.authority?.name || "";
     root.querySelector("#fides-credential-authority-url").value = payload.authority?.url || "";
     root.querySelector("#fides-credential-subject-type").value = payload.subjectType || "";
@@ -878,6 +996,7 @@
     fields.hidden = true;
     additionalSections.hidden = true;
     submitBlock.hidden = true;
+    root.classList.remove("fides-cxf--revealed");
     primarySearch.focus();
     setMessage("");
   });
@@ -971,16 +1090,8 @@
       });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(json.message || "Submission failed.");
-      setMessage(
-        mode === "update"
-          ? "Update proposal received. It will be reviewed before publication."
-          : "Submission received. It will be reviewed before publication.",
-        "success"
-      );
-      fields.hidden = true;
-      additionalSections.hidden = true;
-      selection.hidden = true;
-      submitBlock.hidden = true;
+      setMessage("");
+      showDone();
     } catch (error) {
       setMessage(error.message || "Submission failed due to a network error.", "error");
     } finally {
@@ -988,6 +1099,50 @@
       form.removeAttribute("aria-busy");
     }
   });
+
+  const navLinks = Array.from(root.querySelectorAll("[data-cxf-nav]"));
+  function setCurrentNav(key) {
+    navLinks.forEach((link) => {
+      if (link.getAttribute("data-cxf-nav") === key) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+  }
+  if (navLinks[0]) setCurrentNav(navLinks[0].getAttribute("data-cxf-nav"));
+  navLinks.forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const key = link.getAttribute("data-cxf-nav");
+      const target = root.querySelector(`#fides-cxf-section-${key}`);
+      if (!target) return;
+      event.preventDefault();
+      setCurrentNav(key);
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (target instanceof HTMLDetailsElement && !target.open) target.open = true;
+      const heading = target.querySelector("h3, summary");
+      if (heading instanceof HTMLElement) heading.focus({ preventScroll: true });
+    });
+  });
+  if ("IntersectionObserver" in window) {
+    const sections = Array.from(root.querySelectorAll("[data-cxf-section]"));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible && visible.target.getAttribute("data-cxf-section")) {
+          setCurrentNav(visible.target.getAttribute("data-cxf-section"));
+        }
+      },
+      { rootMargin: "-20% 0px -55% 0px", threshold: [0.1, 0.35, 0.6] }
+    );
+    sections.forEach((section) => observer.observe(section));
+  }
+
+  const doneAgain = root.querySelector("#fides-cxf-done-again");
+  if (doneAgain) {
+    doneAgain.addEventListener("click", () => {
+      window.location.reload();
+    });
+  }
 
   if (mode === "update" && selectedCredentialId) {
     loadCredential(selectedCredentialId).catch((error) => setMessage(error.message, "error"));

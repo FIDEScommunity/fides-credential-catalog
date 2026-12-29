@@ -97,6 +97,12 @@ if (! class_exists('Fides_Credential_Catalog_SSR')) {
                     'description_field' => 'shortDescription',
                     'logo_field'        => null,
                     'detail_param'      => 'credential',
+                    // /credential/{id}/ is the public record address (same idea as /connector/{id}/).
+                    // Registered only when the design detail page exists, so a classic site keeps ?credential=.
+                    'pretty_path'       => class_exists('Fides_Credential_Design') && Fides_Credential_Design::detail_page_id() > 0
+                        ? Fides_Credential_Design::DETAIL_PATH
+                        : '',
+                    'localized_pretty_path' => true,
                     'pages'             => array(
                         'main' => self::catalog_path(),
                     ),
@@ -182,12 +188,8 @@ if (! class_exists('Fides_Credential_Catalog_SSR')) {
                 if (! empty($item['nativeIdentifier'])) {
                     $jsonld['identifier'] = (string) $item['nativeIdentifier'];
                 }
-                if (! empty($item['schemaUrl'])) {
-                    $jsonld['url'] = (string) $item['schemaUrl'];
-                    $jsonld['sameAs'] = isset($jsonld['sameAs']) ? (array) $jsonld['sameAs'] : array();
-                    $jsonld['sameAs'][] = (string) $item['schemaUrl'];
-                    $jsonld['sameAs']   = array_values(array_unique($jsonld['sameAs']));
-                }
+                // schemaUrl is a separate schema file, not another identity of this credential type.
+                // The Formats & schemas section keeps the schema link on the page.
 
                 $keywords = array_unique(array_merge(
                     $this->list_field($item, 'tags'),

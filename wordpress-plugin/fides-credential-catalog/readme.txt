@@ -2,13 +2,42 @@
 Contributors: fidescommunity
 Requires at least: 5.0
 Tested up to: 6.7
-Stable tag: 1.6.9
+Stable tag: 1.7.7
 License: Apache-2.0
 License URI: https://www.apache.org/licenses/LICENSE-2.0
 
 Interactive credential catalog with search, filters, and optional SSR/SEO via fides-community-tools-tiles.
 
 == Changelog ==
+
+= 1.7.7 =
+* Logged-out Add and Update forms show a compact sign-in card with a visible heading and button.
+
+= 1.7.6 =
+* Below 1024px the overview hides Add a credential type and Update a credential type and shows a short note to use a desktop or laptop. Organizations catalog stays available. Contribute buttons stay on one row when they fit and otherwise stack at the same width.
+
+= 1.7.5 =
+* The overview hides its generated Add or update card when the page has [fides_catalog_contribute catalog="credential-types"]. The TS11 note is unchanged.
+
+= 1.7.4 =
+* Learn more keeps the credential-type anchor on the current Learn page about credentials.
+
+= 1.7.3 =
+* Learn more no longer follows the old /topics/credentials/ destination. It uses the current Learn page about credentials.
+
+= 1.7.2 =
+* Credential overview, record and forms use the same 1440px frame and white content area as the wallet, organization and use case views.
+
+= 1.7.1 =
+* Sort by issuers and relying parties, personal wallets on the record page and the Yivi ecosystem filter are back.
+* Records are listed in the Yoast sitemap.
+* Related links stay on this site and only appear when the destination exists.
+* Form sections are H2 headings; forms and the sign-in card have their own white surface on coloured themes.
+* Search covers identifiers, taxonomy labels and attribute names again.
+* The record page without a record is noindex and left out of the sitemap.
+
+= 1.7.0 =
+* Design pilot (fides-cx): server-rendered overview and detail for design="pilot", no letter/media tiles on credential cards.
 
 = 1.6.9 =
 * Sync shared catalog UI so full listing fields stay visible when open listing fields is on. Community and Official badges are unchanged (tiles ≥ 1.13.33).

@@ -56,13 +56,22 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
                 ) . '</p></div>';
             }
             if (! is_user_logged_in()) {
+                $title = $mode === 'update'
+                    ? __('Update credential type', 'fides-credential-catalog')
+                    : __('Add a credential type', 'fides-credential-catalog');
+                $account = $mode === 'update'
+                    ? __('You need a FIDES Community account to suggest a credential type update.', 'fides-credential-catalog')
+                    : __('You need a FIDES Community account to submit a credential type.', 'fides-credential-catalog');
+                if (class_exists('Fides_CX_Shell')) {
+                    return Fides_CX_Shell::signin_notice(array(
+                        'title'     => $title,
+                        'account'   => $account,
+                        'login_url' => self::form_login_url(),
+                        'narrow'    => __('Adding and updating a credential type works on a larger screen (tablet in landscape, laptop or desktop). Open this page on a wider screen to continue.', 'fides-credential-catalog'),
+                    ));
+                }
                 wp_enqueue_style('fides-credential-form');
-                return sprintf(
-                    '<div class="fides-use-case-card"><p>%s</p><p><a class="fides-credential-form-login-link" href="%s">%s</a></p></div>',
-                    esc_html__('You must be signed in to submit credential catalog changes.', 'fides-credential-catalog'),
-                    esc_url(self::form_login_url()),
-                    esc_html__('Sign in to continue', 'fides-credential-catalog')
-                );
+                return '<div class="fides-use-case-card fides-cxf-signin"><h1>' . esc_html($title) . '</h1><p>' . esc_html($account) . '</p><p><a class="fides-credential-form-login-link" href="' . esc_url(self::form_login_url()) . '">' . esc_html__('Sign in to continue', 'fides-credential-catalog') . '</a></p></div>';
             }
             $preselect = (string) ($extra['preselectCredentialId'] ?? '');
             if ($mode === 'update' && $preselect !== '' && class_exists('Fides_Catalog_Org_Tier')) {
@@ -85,7 +94,19 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
 
             wp_enqueue_style('fides-credential-form');
             wp_enqueue_script('fides-credential-form');
-            $user = wp_get_current_user();
+            if (wp_style_is('fides-design-system', 'registered')) {
+                wp_enqueue_style('fides-design-system');
+            }
+            $user     = wp_get_current_user();
+            $overview = class_exists('Fides_Credential_Design')
+                ? Fides_Credential_Design::listing_url()
+                : home_url('/fides-design-pilot/credentials/');
+            $explorer = class_exists('Fides_DS_Site_Shell')
+                ? Fides_DS_Site_Shell::url('/ecosystem-explorer/')
+                : home_url('/ecosystem-explorer/');
+            $detail_base = class_exists('Fides_Credential_Design')
+                ? trailingslashit(Fides_Credential_Design::pilot_detail_base() ?: $overview)
+                : trailingslashit(home_url('/fides-design-pilot/credential/'));
             $config = array_merge(
                 array(
                     'mode'                      => $mode === 'update' ? 'update' : 'create',
@@ -104,6 +125,17 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
                     'ecosystems'                => Fides_Credential_Catalog_Submission_Adapter::ECOSYSTEMS,
                     'themes'                    => Fides_Credential_Catalog_Submission_Adapter::THEMES,
                     'categories'                => Fides_Credential_Catalog_Submission_Adapter::CATEGORIES,
+                    'explorerUrl'               => esc_url_raw($explorer),
+                    'overviewUrl'               => esc_url_raw($overview),
+                    'listingUrlBase'            => esc_url_raw($detail_base),
+                    'backHref'                  => esc_url_raw($overview),
+                    'pageTitle'                 => $mode === 'update'
+                        ? __('Update credential type', 'fides-credential-catalog')
+                        : __('Add a credential type', 'fides-credential-catalog'),
+                    'pageLead'                  => $mode === 'update'
+                        ? __('Suggest an update to an existing credential type. Help keep information about organizations and services that issue verifiable credentials accurate and up to date. Every change is reviewed before publication.', 'fides-credential-catalog')
+                        : __('Add a verifiable credential type. Your submission helps the community discover who issues trusted credentials and how they can be used across digital wallet ecosystems. Every submission is reviewed before publication.', 'fides-credential-catalog'),
+                    'schemaNotes'               => self::schema_notes(),
                 ),
                 $extra
             );
@@ -113,7 +145,7 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
                 'before'
             );
             $id = $mode === 'update' ? 'fides-credential-update-form-root' : 'fides-credential-submit-form-root';
-            return '<div id="' . esc_attr($id) . '" class="fides-credential-submission-root"></div>';
+            return '<div id="' . esc_attr($id) . '" class="fides-credential-submission-root fides-cxf fides-cxf--' . esc_attr($mode === 'update' ? 'update' : 'create') . '"></div>';
         }
 
         public static function form_login_url(): string {
@@ -125,6 +157,27 @@ if (! class_exists('Fides_Credential_Catalog_Submission_Forms')) {
                 return esc_url_raw(add_query_arg('return_to', $current, (string) $options['loginUrl']));
             }
             return wp_login_url($current);
+        }
+
+        /**
+         * Detail text that comes from the schema file when no authored short description is stored.
+         * Shown on the update form so the field is not mistaken for a blank listing. Not submitted.
+         *
+         * @return array<string, string>
+         */
+        private static function schema_notes(): array {
+            if (! class_exists('Fides_Credential_Design')) {
+                return array();
+            }
+            $notes = array();
+            foreach (Fides_Credential_Design::items() as $item) {
+                $short  = trim((string) ($item['shortDescription'] ?? ''));
+                $schema = trim((string) ($item['schemaDescription'] ?? ''));
+                if ($short === '' && $schema !== '' && ! empty($item['id'])) {
+                    $notes[ (string) $item['id'] ] = $schema;
+                }
+            }
+            return $notes;
         }
 
         private static function normalize_credential_id($raw): string {
